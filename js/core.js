@@ -122,6 +122,40 @@ window.DC = window.DC || {};
   DC.ORDERS.sort((a, b) => b.date - a.date);
   DC.byId = new Map(DC.ORDERS.map((o) => [o.id, o]));
   DC.isAwaiting = (o) => o.status in DC.AWAITING;
+  DC.titleCase = (s) => s.charAt(0) + s.slice(1).toLowerCase();
+
+  // Customers: one entry per Customer Id, newest order first (names repeat, so count by ID).
+  DC.customersById = new Map();
+  DC.ORDERS.forEach((o) => {
+    if (!DC.customersById.has(o.customerId)) {
+      DC.customersById.set(o.customerId, {
+        id: o.customerId, name: o.customer, segment: o.segment, origin: o.origin,
+        street: o.street, zipcode: o.zipcode, orders: [],
+      });
+    }
+    DC.customersById.get(o.customerId).orders.push(o);
+  });
+  DC.CUSTOMERS = [...DC.customersById.values()];
+
+  // Products: totals over all order items. Margin = profit / net sales.
+  DC.PRODUCTS = (() => {
+    const map = new Map();
+    DC.ORDERS.forEach((o) => o.items.forEach((i) => {
+      if (!map.has(i.productId)) {
+        map.set(i.productId, {
+          id: i.productId, name: i.product, category: i.category, department: i.department,
+          price: i.price, image: i.image, units: 0, lines: 0, sales: 0, gross: 0, discount: 0, profit: 0, orders: new Set(),
+        });
+      }
+      const p = map.get(i.productId);
+      p.units += i.qty; p.lines += 1; p.sales += i.total; p.gross += i.price * i.qty;
+      p.discount += i.discount; p.profit += i.profit; p.orders.add(o.id);
+    }));
+    return [...map.values()].map((p) => Object.assign(p, {
+      margin: p.sales ? p.profit / p.sales : 0,
+      discountRate: p.gross ? p.discount / p.gross : 0,
+    }));
+  })();
 
   // ---------- Metrics (plan section 9) ----------
   DC.metrics = function (list) {

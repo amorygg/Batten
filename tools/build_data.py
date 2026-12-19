@@ -28,6 +28,8 @@ ORDER_FIELDS = {  # one value per order (checked below)
     "Customer Segment": ("segment", str),
     "Customer City": ("originCity", str),
     "Customer State": ("originState", str),
+    "Customer Street": ("street", str),
+    "Customer Zipcode": ("zipcode", str),
     "Latitude": ("lat", float),
     "Longitude": ("lon", float),
     "Market": ("market", str),
@@ -45,6 +47,8 @@ ITEM_FIELDS = {
     "Order Item Quantity": ("qty", int),
     "Product Price": ("price", float),
     "Order Item Discount": ("discount", float),
+    "Order Item Discount Rate": ("discountRate", float),
+    "Product Image": ("image", str),
     "Order Item Total": ("total", float),
     "Order Profit Per Order": ("profit", float),
 }
@@ -62,6 +66,7 @@ def main():
             item = {key: conv(row[col]) for col, (key, conv) in ITEM_FIELDS.items()}
             for key in ("price", "discount", "total", "profit"):
                 item[key] = round(item[key], 2)
+            item["discountRate"] = round(item["discountRate"], 4)
             existing["items"].append(item)
 
     data = list(orders.values())

@@ -16,6 +16,8 @@ window.DATACO_ORDERS = [
   "segment": "Consumer",
   "originCity": "Glendale",
   "originState": "AZ",
+  "street": "7489 Fallen Trace",
+  "zipcode": "85301",
   "lat": 33.5399437,
   "lon": -112.1772079,
   "market": "LATAM",
@@ -33,6 +35,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 99.99,
     "discount": 13.0,
+    "discountRate": 0.13,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+Free+5.0%2B+Running+Shoe",
     "total": 86.99,
     "profit": 25.23
    },
@@ -45,6 +49,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 199.99,
     "discount": 24.0,
+    "discountRate": 0.12,
+    "image": "http://images.acmesports.sports/Pelican+Sunstream+100+Kayak",
     "total": 175.99,
     "profit": 59.84
    },
@@ -57,6 +63,8 @@ window.DATACO_ORDERS = [
     "qty": 3,
     "price": 59.99,
     "discount": 7.2,
+    "discountRate": 0.04,
+    "image": "http://images.acmesports.sports/Perfect+Fitness+Perfect+Rip+Deck",
     "total": 172.77,
     "profit": 44.92
    }
@@ -78,6 +86,8 @@ window.DATACO_ORDERS = [
   "segment": "Consumer",
   "originCity": "Glendale",
   "originState": "AZ",
+  "street": "7489 Fallen Trace",
+  "zipcode": "85301",
   "lat": 33.5399437,
   "lon": -112.1772079,
   "market": "LATAM",
@@ -95,6 +105,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 129.99,
     "discount": 16.9,
+    "discountRate": 0.13,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+CJ+Elite+2+TD+Football+Cleat",
     "total": 113.09,
     "profit": 27.14
    },
@@ -107,6 +119,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 199.99,
     "discount": 0.0,
+    "discountRate": 0.0,
+    "image": "http://images.acmesports.sports/Pelican+Sunstream+100+Kayak",
     "total": 199.99,
     "profit": 50.0
    }
@@ -128,6 +142,8 @@ window.DATACO_ORDERS = [
   "segment": "Corporate",
   "originCity": "Baldwin Park",
   "originState": "CA",
+  "street": "5761 Little Corner",
+  "zipcode": "91706",
   "lat": 34.0946846,
   "lon": -117.9660568,
   "market": "Europe",
@@ -145,6 +161,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 129.99,
     "discount": 26.0,
+    "discountRate": 0.2,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+CJ+Elite+2+TD+Football+Cleat",
     "total": 103.99,
     "profit": 37.75
    },
@@ -157,6 +175,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 299.98,
     "discount": 75.0,
+    "discountRate": 0.25,
+    "image": "http://images.acmesports.sports/Diamondback+Women%27s+Serene+Classic+Comfort+Bike+2014",
     "total": 224.99,
     "profit": 16.87
    }
@@ -178,6 +198,8 @@ window.DATACO_ORDERS = [
   "segment": "Consumer",
   "originCity": "Glendale",
   "originState": "AZ",
+  "street": "7489 Fallen Trace",
+  "zipcode": "85301",
   "lat": 33.5399437,
   "lon": -112.1772079,
   "market": "Europe",
@@ -195,6 +217,8 @@ window.DATACO_ORDERS = [
     "qty": 2,
     "price": 59.99,
     "discount": 12.0,
+    "discountRate": 0.1,
+    "image": "http://images.acmesports.sports/Perfect+Fitness+Perfect+Rip+Deck",
     "total": 107.98,
     "profit": 53.99
    },
@@ -207,6 +231,8 @@ window.DATACO_ORDERS = [
     "qty": 3,
     "price": 50.0,
     "discount": 15.0,
+    "discountRate": 0.1,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+Dri-FIT+Victory+Golf+Polo",
     "total": 135.0,
     "profit": 47.25
    },
@@ -219,6 +245,8 @@ window.DATACO_ORDERS = [
     "qty": 2,
     "price": 44.99,
     "discount": 22.5,
+    "discountRate": 0.25,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+Comfort+2+Slide",
     "total": 67.49,
     "profit": 21.93
    }
@@ -240,6 +268,8 @@ window.DATACO_ORDERS = [
   "segment": "Consumer",
   "originCity": "Caguas",
   "originState": "PR",
+  "street": "223 Sleepy Trace",
+  "zipcode": "00725",
   "lat": 18.26105499,
   "lon": -66.37055969,
   "market": "Europe",
@@ -257,6 +287,8 @@ window.DATACO_ORDERS = [
     "qty": 2,
     "price": 50.0,
     "discount": 2.0,
+    "discountRate": 0.02,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+Dri-FIT+Victory+Golf+Polo",
     "total": 98.0,
     "profit": 27.44
    },
@@ -269,6 +301,8 @@ window.DATACO_ORDERS = [
     "qty": 5,
     "price": 59.99,
     "discount": 38.99,
+    "discountRate": 0.13,
+    "image": "http://images.acmesports.sports/Perfect+Fitness+Perfect+Rip+Deck",
     "total": 260.96,
     "profit": 97.86
    }
@@ -290,6 +324,8 @@ window.DATACO_ORDERS = [
   "segment": "Corporate",
   "originCity": "Las Vegas",
   "originState": "NV",
+  "street": "6886 Cotton Promenade",
+  "zipcode": "89119",
   "lat": 36.16392899,
   "lon": -115.0497894,
   "market": "Europe",
@@ -307,6 +343,8 @@ window.DATACO_ORDERS = [
     "qty": 2,
     "price": 24.99,
     "discount": 8.0,
+    "discountRate": 0.16,
+    "image": "http://images.acmesports.sports/Team+Golf+St.+Louis+Cardinals+Putter+Grip",
     "total": 41.98,
     "profit": 6.3
    },
@@ -319,6 +357,8 @@ window.DATACO_ORDERS = [
     "qty": 3,
     "price": 49.98,
     "discount": 0.0,
+    "discountRate": 0.0,
+    "image": "http://images.acmesports.sports/O%27Brien+Men%27s+Neoprene+Life+Vest",
     "total": 149.94,
     "profit": -37.49
    },
@@ -331,6 +371,8 @@ window.DATACO_ORDERS = [
     "qty": 5,
     "price": 99.99,
     "discount": 84.99,
+    "discountRate": 0.17,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+Free+5.0%2B+Running+Shoe",
     "total": 414.96,
     "profit": 145.24
    },
@@ -343,6 +385,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 299.98,
     "discount": 27.0,
+    "discountRate": 0.09,
+    "image": "http://images.acmesports.sports/Diamondback+Women%27s+Serene+Classic+Comfort+Bike+2014",
     "total": 272.98,
     "profit": -27.3
    },
@@ -355,6 +399,8 @@ window.DATACO_ORDERS = [
     "qty": 2,
     "price": 59.99,
     "discount": 21.6,
+    "discountRate": 0.18,
+    "image": "http://images.acmesports.sports/Perfect+Fitness+Perfect+Rip+Deck",
     "total": 98.38,
     "profit": 11.12
    }
@@ -376,6 +422,8 @@ window.DATACO_ORDERS = [
   "segment": "Consumer",
   "originCity": "Dallas",
   "originState": "TX",
+  "street": "8022 Hazy Bank",
+  "zipcode": "75287",
   "lat": 33.0845871,
   "lon": -96.82341003,
   "market": "Pacific Asia",
@@ -393,6 +441,8 @@ window.DATACO_ORDERS = [
     "qty": 4,
     "price": 99.99,
     "discount": 36.0,
+    "discountRate": 0.09,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+Free+5.0%2B+Running+Shoe",
     "total": 363.96,
     "profit": 10.92
    },
@@ -405,6 +455,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 129.99,
     "discount": 20.8,
+    "discountRate": 0.16,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+CJ+Elite+2+TD+Football+Cleat",
     "total": 109.19,
     "profit": 29.48
    },
@@ -417,6 +469,8 @@ window.DATACO_ORDERS = [
     "qty": 4,
     "price": 50.0,
     "discount": 18.0,
+    "discountRate": 0.09,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+Dri-FIT+Victory+Golf+Polo",
     "total": 182.0,
     "profit": 20.02
    },
@@ -429,6 +483,8 @@ window.DATACO_ORDERS = [
     "qty": 2,
     "price": 39.99,
     "discount": 3.2,
+    "discountRate": 0.04,
+    "image": "http://images.acmesports.sports/Under+Armour+Girls%27+Toddler+Spine+Surge+Running+Shoe",
     "total": 76.78,
     "profit": 31.48
    },
@@ -441,6 +497,8 @@ window.DATACO_ORDERS = [
     "qty": 3,
     "price": 59.99,
     "discount": 35.99,
+    "discountRate": 0.2,
+    "image": "http://images.acmesports.sports/Perfect+Fitness+Perfect+Rip+Deck",
     "total": 143.98,
     "profit": 69.11
    }
@@ -462,6 +520,8 @@ window.DATACO_ORDERS = [
   "segment": "Corporate",
   "originCity": "Las Vegas",
   "originState": "NV",
+  "street": "6886 Cotton Promenade",
+  "zipcode": "89119",
   "lat": 36.16392899,
   "lon": -115.0497894,
   "market": "Pacific Asia",
@@ -479,6 +539,8 @@ window.DATACO_ORDERS = [
     "qty": 5,
     "price": 49.98,
     "discount": 49.98,
+    "discountRate": 0.2,
+    "image": "http://images.acmesports.sports/O%27Brien+Men%27s+Neoprene+Life+Vest",
     "total": 199.92,
     "profit": 64.97
    },
@@ -491,6 +553,8 @@ window.DATACO_ORDERS = [
     "qty": 3,
     "price": 49.98,
     "discount": 19.49,
+    "discountRate": 0.13,
+    "image": "http://images.acmesports.sports/O%27Brien+Men%27s+Neoprene+Life+Vest",
     "total": 130.45,
     "profit": 61.31
    },
@@ -503,6 +567,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 299.98,
     "discount": 51.0,
+    "discountRate": 0.17,
+    "image": "http://images.acmesports.sports/Diamondback+Women%27s+Serene+Classic+Comfort+Bike+2014",
     "total": 248.98,
     "profit": 31.12
    },
@@ -515,6 +581,8 @@ window.DATACO_ORDERS = [
     "qty": 3,
     "price": 50.0,
     "discount": 10.5,
+    "discountRate": 0.07,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+Dri-FIT+Victory+Golf+Polo",
     "total": 139.5,
     "profit": 55.8
    }
@@ -536,6 +604,8 @@ window.DATACO_ORDERS = [
   "segment": "Consumer",
   "originCity": "Caguas",
   "originState": "PR",
+  "street": "5105 Tawny Park",
+  "zipcode": "00725",
   "lat": 18.24545479,
   "lon": -66.37059784,
   "market": "Pacific Asia",
@@ -553,6 +623,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 129.99,
     "discount": 23.4,
+    "discountRate": 0.18,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+CJ+Elite+2+TD+Football+Cleat",
     "total": 106.59,
     "profit": 49.03
    },
@@ -565,6 +637,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 199.99,
     "discount": 40.0,
+    "discountRate": 0.2,
+    "image": "http://images.acmesports.sports/Pelican+Sunstream+100+Kayak",
     "total": 159.99,
     "profit": 9.92
    },
@@ -577,6 +651,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 399.98,
     "discount": 4.0,
+    "discountRate": 0.01,
+    "image": "http://images.acmesports.sports/Field+%26+Stream+Sportsman+16+Gun+Fire+Safe",
     "total": 395.98,
     "profit": 24.95
    },
@@ -589,6 +665,8 @@ window.DATACO_ORDERS = [
     "qty": 4,
     "price": 50.0,
     "discount": 34.0,
+    "discountRate": 0.17,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+Dri-FIT+Victory+Golf+Polo",
     "total": 166.0,
     "profit": 33.2
    }
@@ -610,6 +688,8 @@ window.DATACO_ORDERS = [
   "segment": "Consumer",
   "originCity": "East Brunswick",
   "originState": "NJ",
+  "street": "4015 Honey Fawn Chase",
+  "zipcode": "08816",
   "lat": 40.41255188,
   "lon": -74.41832733,
   "market": "Pacific Asia",
@@ -627,6 +707,8 @@ window.DATACO_ORDERS = [
     "qty": 4,
     "price": 39.99,
     "discount": 16.0,
+    "discountRate": 0.1,
+    "image": "http://images.acmesports.sports/Under+Armour+Girls%27+Toddler+Spine+Surge+Running+Shoe",
     "total": 143.96,
     "profit": 14.4
    },
@@ -639,6 +721,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 199.99,
     "discount": 18.0,
+    "discountRate": 0.09,
+    "image": "http://images.acmesports.sports/Pelican+Sunstream+100+Kayak",
     "total": 181.99,
     "profit": 63.7
    }
@@ -660,6 +744,8 @@ window.DATACO_ORDERS = [
   "segment": "Corporate",
   "originCity": "Baldwin Park",
   "originState": "CA",
+  "street": "5761 Little Corner",
+  "zipcode": "91706",
   "lat": 34.0946846,
   "lon": -117.9660568,
   "market": "Pacific Asia",
@@ -677,6 +763,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 129.99,
     "discount": 11.7,
+    "discountRate": 0.09,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+CJ+Elite+2+TD+Football+Cleat",
     "total": 118.29,
     "profit": -201.09
    },
@@ -689,6 +777,8 @@ window.DATACO_ORDERS = [
     "qty": 2,
     "price": 59.99,
     "discount": 8.4,
+    "discountRate": 0.07,
+    "image": "http://images.acmesports.sports/Perfect+Fitness+Perfect+Rip+Deck",
     "total": 111.58,
     "profit": 39.05
    }
@@ -710,6 +800,8 @@ window.DATACO_ORDERS = [
   "segment": "Consumer",
   "originCity": "Escondido",
   "originState": "CA",
+  "street": "6772 Broad Fawn Park",
+  "zipcode": "92025",
   "lat": 34.37369919,
   "lon": -117.3726273,
   "market": "USCA",
@@ -727,6 +819,8 @@ window.DATACO_ORDERS = [
     "qty": 2,
     "price": 39.99,
     "discount": 20.0,
+    "discountRate": 0.25,
+    "image": "http://images.acmesports.sports/Under+Armour+Girls%27+Toddler+Spine+Surge+Running+Shoe",
     "total": 59.99,
     "profit": -43.97
    },
@@ -739,6 +833,8 @@ window.DATACO_ORDERS = [
     "qty": 3,
     "price": 50.0,
     "discount": 19.5,
+    "discountRate": 0.13,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+Dri-FIT+Victory+Golf+Polo",
     "total": 130.5,
     "profit": 42.41
    },
@@ -751,6 +847,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 399.98,
     "discount": 16.0,
+    "discountRate": 0.04,
+    "image": "http://images.acmesports.sports/Field+%26+Stream+Sportsman+16+Gun+Fire+Safe",
     "total": 383.98,
     "profit": 100.99
    },
@@ -763,6 +861,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 299.98,
     "discount": 39.0,
+    "discountRate": 0.13,
+    "image": "http://images.acmesports.sports/Diamondback+Women%27s+Serene+Classic+Comfort+Bike+2014",
     "total": 260.98,
     "profit": 86.12
    },
@@ -775,6 +875,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 49.98,
     "discount": 9.0,
+    "discountRate": 0.18,
+    "image": "http://images.acmesports.sports/O%27Brien+Men%27s+Neoprene+Life+Vest",
     "total": 40.98,
     "profit": 18.44
    }
@@ -796,6 +898,8 @@ window.DATACO_ORDERS = [
   "segment": "Consumer",
   "originCity": "Montebello",
   "originState": "CA",
+  "street": "381 Velvet Hickory Beach",
+  "zipcode": "90640",
   "lat": 34.01502609,
   "lon": -118.10672,
   "market": "USCA",
@@ -813,6 +917,8 @@ window.DATACO_ORDERS = [
     "qty": 2,
     "price": 49.98,
     "discount": 19.99,
+    "discountRate": 0.2,
+    "image": "http://images.acmesports.sports/O%27Brien+Men%27s+Neoprene+Life+Vest",
     "total": 79.97,
     "profit": 27.03
    },
@@ -825,6 +931,8 @@ window.DATACO_ORDERS = [
     "qty": 2,
     "price": 50.0,
     "discount": 5.0,
+    "discountRate": 0.05,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+Dri-FIT+Victory+Golf+Polo",
     "total": 95.0,
     "profit": 46.55
    },
@@ -837,6 +945,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 129.99,
     "discount": 11.7,
+    "discountRate": 0.09,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+CJ+Elite+2+TD+Football+Cleat",
     "total": 118.29,
     "profit": -82.8
    },
@@ -849,6 +959,8 @@ window.DATACO_ORDERS = [
     "qty": 4,
     "price": 99.99,
     "discount": 59.99,
+    "discountRate": 0.15,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+Free+5.0%2B+Running+Shoe",
     "total": 339.97,
     "profit": 159.78
    },
@@ -861,6 +973,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 59.99,
     "discount": 15.0,
+    "discountRate": 0.25,
+    "image": "http://images.acmesports.sports/Perfect+Fitness+Perfect+Rip+Deck",
     "total": 44.99,
     "profit": -1.93
    }
@@ -882,6 +996,8 @@ window.DATACO_ORDERS = [
   "segment": "Corporate",
   "originCity": "Las Vegas",
   "originState": "NV",
+  "street": "6886 Cotton Promenade",
+  "zipcode": "89119",
   "lat": 36.16392899,
   "lon": -115.0497894,
   "market": "USCA",
@@ -899,6 +1015,8 @@ window.DATACO_ORDERS = [
     "qty": 4,
     "price": 99.99,
     "discount": 67.99,
+    "discountRate": 0.17,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+Free+5.0%2B+Running+Shoe",
     "total": 331.97,
     "profit": 89.63
    },
@@ -911,6 +1029,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 39.99,
     "discount": 1.2,
+    "discountRate": 0.03,
+    "image": "http://images.acmesports.sports/Under+Armour+Girls%27+Toddler+Spine+Surge+Running+Shoe",
     "total": 38.79,
     "profit": -0.97
    },
@@ -923,6 +1043,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 129.99,
     "discount": 5.2,
+    "discountRate": 0.04,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+CJ+Elite+2+TD+Football+Cleat",
     "total": 124.79,
     "profit": 31.2
    },
@@ -935,6 +1057,8 @@ window.DATACO_ORDERS = [
     "qty": 3,
     "price": 59.99,
     "discount": 16.2,
+    "discountRate": 0.09,
+    "image": "http://images.acmesports.sports/Perfect+Fitness+Perfect+Rip+Deck",
     "total": 163.77,
     "profit": 10.15
    },
@@ -947,6 +1071,8 @@ window.DATACO_ORDERS = [
     "qty": 4,
     "price": 25.0,
     "discount": 4.0,
+    "discountRate": 0.04,
+    "image": "http://images.acmesports.sports/adidas+Men%27s+Germany+Black+Crest+Away+Tee",
     "total": 96.0,
     "profit": 42.24
    }
@@ -968,6 +1094,8 @@ window.DATACO_ORDERS = [
   "segment": "Consumer",
   "originCity": "Caguas",
   "originState": "PR",
+  "street": "5105 Tawny Park",
+  "zipcode": "00725",
   "lat": 18.24545479,
   "lon": -66.37059784,
   "market": "USCA",
@@ -985,6 +1113,8 @@ window.DATACO_ORDERS = [
     "qty": 3,
     "price": 59.99,
     "discount": 12.6,
+    "discountRate": 0.07,
+    "image": "http://images.acmesports.sports/Perfect+Fitness+Perfect+Rip+Deck",
     "total": 167.37,
     "profit": 58.58
    },
@@ -997,6 +1127,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 129.99,
     "discount": 19.5,
+    "discountRate": 0.15,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+CJ+Elite+2+TD+Football+Cleat",
     "total": 110.49,
     "profit": -24.86
    },
@@ -1009,6 +1141,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 299.98,
     "discount": 45.0,
+    "discountRate": 0.15,
+    "image": "http://images.acmesports.sports/Diamondback+Women%27s+Serene+Classic+Comfort+Bike+2014",
     "total": 254.98,
     "profit": 67.06
    },
@@ -1021,6 +1155,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 399.98,
     "discount": 22.0,
+    "discountRate": 0.06,
+    "image": "http://images.acmesports.sports/Field+%26+Stream+Sportsman+16+Gun+Fire+Safe",
     "total": 377.98,
     "profit": -66.15
    }
@@ -1042,6 +1178,8 @@ window.DATACO_ORDERS = [
   "segment": "Home Office",
   "originCity": "Caguas",
   "originState": "PR",
+  "street": "4232 Wishing Creek Campus",
+  "zipcode": "00725",
   "lat": 18.22298622,
   "lon": -66.37062836,
   "market": "Africa",
@@ -1059,6 +1197,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 399.98,
     "discount": 72.0,
+    "discountRate": 0.18,
+    "image": "http://images.acmesports.sports/Field+%26+Stream+Sportsman+16+Gun+Fire+Safe",
     "total": 327.98,
     "profit": 157.43
    },
@@ -1071,6 +1211,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 399.98,
     "discount": 68.0,
+    "discountRate": 0.17,
+    "image": "http://images.acmesports.sports/Field+%26+Stream+Sportsman+16+Gun+Fire+Safe",
     "total": 331.98,
     "profit": 92.96
    },
@@ -1083,6 +1225,8 @@ window.DATACO_ORDERS = [
     "qty": 3,
     "price": 50.0,
     "discount": 25.5,
+    "discountRate": 0.17,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+Dri-FIT+Victory+Golf+Polo",
     "total": 124.5,
     "profit": 56.03
    },
@@ -1095,6 +1239,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 49.98,
     "discount": 1.0,
+    "discountRate": 0.02,
+    "image": "http://images.acmesports.sports/O%27Brien+Men%27s+Neoprene+Life+Vest",
     "total": 48.98,
     "profit": 23.02
    },
@@ -1107,6 +1253,8 @@ window.DATACO_ORDERS = [
     "qty": 3,
     "price": 50.0,
     "discount": 24.0,
+    "discountRate": 0.16,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+Dri-FIT+Victory+Golf+Polo",
     "total": 126.0,
     "profit": 59.22
    }
@@ -1128,6 +1276,8 @@ window.DATACO_ORDERS = [
   "segment": "Corporate",
   "originCity": "Henrico",
   "originState": "VA",
+  "street": "6574 Jagged Hickory Rise",
+  "zipcode": "23233",
   "lat": 37.66836166,
   "lon": -77.65823364,
   "market": "Africa",
@@ -1145,6 +1295,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 299.98,
     "discount": 54.0,
+    "discountRate": 0.18,
+    "image": "http://images.acmesports.sports/Diamondback+Women%27s+Serene+Classic+Comfort+Bike+2014",
     "total": 245.98,
     "profit": 86.09
    },
@@ -1157,6 +1309,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 129.99,
     "discount": 23.4,
+    "discountRate": 0.18,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+CJ+Elite+2+TD+Football+Cleat",
     "total": 106.59,
     "profit": 27.71
    }
@@ -1178,6 +1332,8 @@ window.DATACO_ORDERS = [
   "segment": "Consumer",
   "originCity": "East Brunswick",
   "originState": "NJ",
+  "street": "4015 Honey Fawn Chase",
+  "zipcode": "08816",
   "lat": 40.41255188,
   "lon": -74.41832733,
   "market": "Pacific Asia",
@@ -1195,6 +1351,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 299.98,
     "discount": 21.0,
+    "discountRate": 0.07,
+    "image": "http://images.acmesports.sports/Diamondback+Women%27s+Serene+Classic+Comfort+Bike+2014",
     "total": 278.98,
     "profit": 136.7
    },
@@ -1207,6 +1365,8 @@ window.DATACO_ORDERS = [
     "qty": 4,
     "price": 49.98,
     "discount": 29.99,
+    "discountRate": 0.15,
+    "image": "http://images.acmesports.sports/O%27Brien+Men%27s+Neoprene+Life+Vest",
     "total": 169.93,
     "profit": 71.37
    },
@@ -1219,6 +1379,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 59.99,
     "discount": 7.2,
+    "discountRate": 0.12,
+    "image": "http://images.acmesports.sports/Perfect+Fitness+Perfect+Rip+Deck",
     "total": 52.79,
     "profit": 3.17
    },
@@ -1231,6 +1393,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 399.98,
     "discount": 8.0,
+    "discountRate": 0.02,
+    "image": "http://images.acmesports.sports/Field+%26+Stream+Sportsman+16+Gun+Fire+Safe",
     "total": 391.98,
     "profit": 142.29
    },
@@ -1243,6 +1407,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 199.99,
     "discount": 50.0,
+    "discountRate": 0.25,
+    "image": "http://images.acmesports.sports/Pelican+Sunstream+100+Kayak",
     "total": 149.99,
     "profit": 48.75
    }
@@ -1264,6 +1430,8 @@ window.DATACO_ORDERS = [
   "segment": "Consumer",
   "originCity": "East Brunswick",
   "originState": "NJ",
+  "street": "4015 Honey Fawn Chase",
+  "zipcode": "08816",
   "lat": 40.41255188,
   "lon": -74.41832733,
   "market": "Africa",
@@ -1281,6 +1449,8 @@ window.DATACO_ORDERS = [
     "qty": 5,
     "price": 49.98,
     "discount": 44.98,
+    "discountRate": 0.18,
+    "image": "http://images.acmesports.sports/O%27Brien+Men%27s+Neoprene+Life+Vest",
     "total": 204.92,
     "profit": 71.72
    },
@@ -1293,6 +1463,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 399.98,
     "discount": 48.0,
+    "discountRate": 0.12,
+    "image": "http://images.acmesports.sports/Field+%26+Stream+Sportsman+16+Gun+Fire+Safe",
     "total": 351.98,
     "profit": 172.47
    }
@@ -1314,6 +1486,8 @@ window.DATACO_ORDERS = [
   "segment": "Corporate",
   "originCity": "Caguas",
   "originState": "PR",
+  "street": "9176 Shady Barn Jetty",
+  "zipcode": "00725",
   "lat": 18.28539276,
   "lon": -66.37052918,
   "market": "Europe",
@@ -1331,6 +1505,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 399.98,
     "discount": 100.0,
+    "discountRate": 0.25,
+    "image": "http://images.acmesports.sports/Field+%26+Stream+Sportsman+16+Gun+Fire+Safe",
     "total": 299.99,
     "profit": 112.49
    },
@@ -1343,6 +1519,8 @@ window.DATACO_ORDERS = [
     "qty": 2,
     "price": 49.98,
     "discount": 5.0,
+    "discountRate": 0.05,
+    "image": "http://images.acmesports.sports/O%27Brien+Men%27s+Neoprene+Life+Vest",
     "total": 94.96,
     "profit": -63.34
    },
@@ -1355,6 +1533,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 50.0,
     "discount": 2.5,
+    "discountRate": 0.05,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+Dri-FIT+Victory+Golf+Polo",
     "total": 47.5,
     "profit": 16.63
    },
@@ -1367,6 +1547,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 129.99,
     "discount": 6.5,
+    "discountRate": 0.05,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+CJ+Elite+2+TD+Football+Cleat",
     "total": 123.49,
     "profit": -4.69
    },
@@ -1379,6 +1561,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 299.98,
     "discount": 9.0,
+    "discountRate": 0.03,
+    "image": "http://images.acmesports.sports/Diamondback+Women%27s+Serene+Classic+Comfort+Bike+2014",
     "total": 290.98,
     "profit": -43.65
    }
@@ -1400,6 +1584,8 @@ window.DATACO_ORDERS = [
   "segment": "Consumer",
   "originCity": "Caguas",
   "originState": "PR",
+  "street": "223 Sleepy Trace",
+  "zipcode": "00725",
   "lat": 18.26105499,
   "lon": -66.37055969,
   "market": "Pacific Asia",
@@ -1417,6 +1603,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 129.99,
     "discount": 9.1,
+    "discountRate": 0.07,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+CJ+Elite+2+TD+Football+Cleat",
     "total": 120.89,
     "profit": 59.24
    },
@@ -1429,6 +1617,8 @@ window.DATACO_ORDERS = [
     "qty": 3,
     "price": 49.98,
     "discount": 23.99,
+    "discountRate": 0.16,
+    "image": "http://images.acmesports.sports/O%27Brien+Men%27s+Neoprene+Life+Vest",
     "total": 125.95,
     "profit": 5.04
    },
@@ -1441,6 +1631,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 129.99,
     "discount": 7.15,
+    "discountRate": 0.06,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+CJ+Elite+2+TD+Football+Cleat",
     "total": 122.84,
     "profit": 42.99
    },
@@ -1453,6 +1645,8 @@ window.DATACO_ORDERS = [
     "qty": 3,
     "price": 30.0,
     "discount": 16.2,
+    "discountRate": 0.18,
+    "image": "http://images.acmesports.sports/Columbia+Men%27s+PFG+Anchor+Tough+T-Shirt",
     "total": 73.8,
     "profit": 23.1
    },
@@ -1465,6 +1659,8 @@ window.DATACO_ORDERS = [
     "qty": 2,
     "price": 49.98,
     "discount": 1.0,
+    "discountRate": 0.01,
+    "image": "http://images.acmesports.sports/O%27Brien+Men%27s+Neoprene+Life+Vest",
     "total": 98.96,
     "profit": 25.73
    }
@@ -1486,6 +1682,8 @@ window.DATACO_ORDERS = [
   "segment": "Corporate",
   "originCity": "Baldwin Park",
   "originState": "CA",
+  "street": "5761 Little Corner",
+  "zipcode": "91706",
   "lat": 34.0946846,
   "lon": -117.9660568,
   "market": "Africa",
@@ -1503,6 +1701,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 299.98,
     "discount": 45.0,
+    "discountRate": 0.15,
+    "image": "http://images.acmesports.sports/Diamondback+Women%27s+Serene+Classic+Comfort+Bike+2014",
     "total": 254.98,
     "profit": -28.81
    },
@@ -1515,6 +1715,8 @@ window.DATACO_ORDERS = [
     "qty": 5,
     "price": 49.98,
     "discount": 10.0,
+    "discountRate": 0.04,
+    "image": "http://images.acmesports.sports/O%27Brien+Men%27s+Neoprene+Life+Vest",
     "total": 239.9,
     "profit": -119.95
    },
@@ -1527,6 +1729,8 @@ window.DATACO_ORDERS = [
     "qty": 3,
     "price": 59.99,
     "discount": 9.0,
+    "discountRate": 0.05,
+    "image": "http://images.acmesports.sports/Perfect+Fitness+Perfect+Rip+Deck",
     "total": 170.97,
     "profit": -39.84
    },
@@ -1539,6 +1743,8 @@ window.DATACO_ORDERS = [
     "qty": 5,
     "price": 39.99,
     "discount": 49.99,
+    "discountRate": 0.25,
+    "image": "http://images.acmesports.sports/Under+Armour+Girls%27+Toddler+Spine+Surge+Running+Shoe",
     "total": 149.96,
     "profit": -119.97
    }
@@ -1560,6 +1766,8 @@ window.DATACO_ORDERS = [
   "segment": "Consumer",
   "originCity": "Anaheim",
   "originState": "CA",
+  "street": "5344 Wishing Acres",
+  "zipcode": "92801",
   "lat": 33.84394455,
   "lon": -117.9417572,
   "market": "Africa",
@@ -1577,6 +1785,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 39.99,
     "discount": 4.0,
+    "discountRate": 0.1,
+    "image": "http://images.acmesports.sports/Under+Armour+Girls%27+Toddler+Spine+Surge+Running+Shoe",
     "total": 35.99,
     "profit": 17.28
    },
@@ -1589,6 +1799,8 @@ window.DATACO_ORDERS = [
     "qty": 2,
     "price": 50.0,
     "discount": 13.0,
+    "discountRate": 0.13,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+Dri-FIT+Victory+Golf+Polo",
     "total": 87.0,
     "profit": 41.76
    },
@@ -1601,6 +1813,8 @@ window.DATACO_ORDERS = [
     "qty": 2,
     "price": 99.99,
     "discount": 24.0,
+    "discountRate": 0.12,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+Free+5.0%2B+Running+Shoe",
     "total": 175.98,
     "profit": 84.47
    },
@@ -1613,6 +1827,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 129.99,
     "discount": 6.5,
+    "discountRate": 0.05,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+CJ+Elite+2+TD+Football+Cleat",
     "total": 123.49,
     "profit": 15.44
    },
@@ -1625,6 +1841,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 299.98,
     "discount": 9.0,
+    "discountRate": 0.03,
+    "image": "http://images.acmesports.sports/Diamondback+Women%27s+Serene+Classic+Comfort+Bike+2014",
     "total": 290.98,
     "profit": 113.48
    }
@@ -1646,6 +1864,8 @@ window.DATACO_ORDERS = [
   "segment": "Consumer",
   "originCity": "Caguas",
   "originState": "PR",
+  "street": "5105 Tawny Park",
+  "zipcode": "00725",
   "lat": 18.24545479,
   "lon": -66.37059784,
   "market": "LATAM",
@@ -1663,6 +1883,8 @@ window.DATACO_ORDERS = [
     "qty": 4,
     "price": 50.0,
     "discount": 36.0,
+    "discountRate": 0.18,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+Dri-FIT+Victory+Golf+Polo",
     "total": 164.0,
     "profit": -120.21
    },
@@ -1675,6 +1897,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 99.99,
     "discount": 18.0,
+    "discountRate": 0.18,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+Free+5.0%2B+Running+Shoe",
     "total": 81.99,
     "profit": -221.38
    },
@@ -1687,6 +1911,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 129.99,
     "discount": 11.7,
+    "discountRate": 0.09,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+CJ+Elite+2+TD+Football+Cleat",
     "total": 118.29,
     "profit": 11.83
    }
@@ -1708,6 +1934,8 @@ window.DATACO_ORDERS = [
   "segment": "Corporate",
   "originCity": "Philadelphia",
   "originState": "PA",
+  "street": "1591 Foggy Meadow",
+  "zipcode": "19148",
   "lat": 39.92321014,
   "lon": -75.16308594,
   "market": "LATAM",
@@ -1725,6 +1953,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 199.99,
     "discount": 32.0,
+    "discountRate": 0.16,
+    "image": "http://images.acmesports.sports/Pelican+Sunstream+100+Kayak",
     "total": 167.99,
     "profit": 58.8
    },
@@ -1737,6 +1967,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 299.98,
     "discount": 36.0,
+    "discountRate": 0.12,
+    "image": "http://images.acmesports.sports/Diamondback+Women%27s+Serene+Classic+Comfort+Bike+2014",
     "total": 263.98,
     "profit": 68.64
    },
@@ -1749,6 +1981,8 @@ window.DATACO_ORDERS = [
     "qty": 2,
     "price": 49.98,
     "discount": 16.99,
+    "discountRate": 0.17,
+    "image": "http://images.acmesports.sports/O%27Brien+Men%27s+Neoprene+Life+Vest",
     "total": 82.97,
     "profit": 8.3
    },
@@ -1761,6 +1995,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 399.98,
     "discount": 4.0,
+    "discountRate": 0.01,
+    "image": "http://images.acmesports.sports/Field+%26+Stream+Sportsman+16+Gun+Fire+Safe",
     "total": 395.98,
     "profit": -692.97
    }
@@ -1782,6 +2018,8 @@ window.DATACO_ORDERS = [
   "segment": "Corporate",
   "originCity": "Mission",
   "originState": "TX",
+  "street": "9650 Easy Autoroute",
+  "zipcode": "78572",
   "lat": 26.20306206,
   "lon": -98.30255127,
   "market": "Europe",
@@ -1799,6 +2037,8 @@ window.DATACO_ORDERS = [
     "qty": 3,
     "price": 49.98,
     "discount": 14.99,
+    "discountRate": 0.1,
+    "image": "http://images.acmesports.sports/O%27Brien+Men%27s+Neoprene+Life+Vest",
     "total": 134.95,
     "profit": 64.77
    },
@@ -1811,6 +2051,8 @@ window.DATACO_ORDERS = [
     "qty": 5,
     "price": 59.99,
     "discount": 15.0,
+    "discountRate": 0.05,
+    "image": "http://images.acmesports.sports/Perfect+Fitness+Perfect+Rip+Deck",
     "total": 284.95,
     "profit": 96.88
    },
@@ -1823,6 +2065,8 @@ window.DATACO_ORDERS = [
     "qty": 5,
     "price": 50.0,
     "discount": 42.5,
+    "discountRate": 0.17,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+Dri-FIT+Victory+Golf+Polo",
     "total": 207.5,
     "profit": -134.88
    },
@@ -1835,6 +2079,8 @@ window.DATACO_ORDERS = [
     "qty": 1,
     "price": 199.99,
     "discount": 18.0,
+    "discountRate": 0.09,
+    "image": "http://images.acmesports.sports/Pelican+Sunstream+100+Kayak",
     "total": 181.99,
     "profit": 22.75
    },
@@ -1847,6 +2093,8 @@ window.DATACO_ORDERS = [
     "qty": 4,
     "price": 50.0,
     "discount": 50.0,
+    "discountRate": 0.25,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+Dri-FIT+Victory+Golf+Polo",
     "total": 150.0,
     "profit": 43.5
    }
@@ -1868,6 +2116,8 @@ window.DATACO_ORDERS = [
   "segment": "Consumer",
   "originCity": "Caguas",
   "originState": "PR",
+  "street": "223 Sleepy Trace",
+  "zipcode": "00725",
   "lat": 18.26105499,
   "lon": -66.37055969,
   "market": "Europe",
@@ -1885,6 +2135,8 @@ window.DATACO_ORDERS = [
     "qty": 5,
     "price": 50.0,
     "discount": 45.0,
+    "discountRate": 0.18,
+    "image": "http://images.acmesports.sports/Nike+Men%27s+Dri-FIT+Victory+Golf+Polo",
     "total": 205.0,
     "profit": 53.3
    },
@@ -1897,6 +2149,8 @@ window.DATACO_ORDERS = [
     "qty": 5,
     "price": 59.99,
     "discount": 16.5,
+    "discountRate": 0.06,
+    "image": "http://images.acmesports.sports/Perfect+Fitness+Perfect+Rip+Deck",
     "total": 283.45,
     "profit": 127.55
    }

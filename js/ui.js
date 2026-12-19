@@ -164,13 +164,34 @@
   }
 
   // ---------- Order drawer (plan 5.5) ----------
+  // The drawer shows one view at a time: {kind: "order" | "customer", id, back}.
   const drawer = $("#drawer");
-  let drawerOrder = null, drawerReturn = null;
-  DC.openDrawer = function (id, from) {
-    drawerReturn = from || drawerReturn;
+  let drawerView = null, drawerReturn = null;
+  function showDrawer(view, html) {
+    drawerView = view;
+    drawer.innerHTML = html;
+    $(".drawer-close", drawer).addEventListener("click", () => drawer._close());
+    const back = $("[data-drawer-back]", drawer);
+    if (back) back.addEventListener("click", () => DC.openCustomer(view.back.id));
+    $$("[data-open-order]", drawer).forEach((b) => b.addEventListener("click", () =>
+      DC.openDrawer(+b.dataset.openOrder, null, view.kind === "customer" ? { kind: "customer", id: view.id } : null)));
+    $$("[data-open-customer]", drawer).forEach((b) => b.addEventListener("click", () => DC.openCustomer(+b.dataset.openCustomer)));
+    DC.bindDecisionButtons(drawer);
+    if (drawer.hidden) openLayer(drawer, drawerReturn, () => { drawerView = null; drawerReturn = null; });
+    $(".drawer-close", drawer).focus();
+  }
+  const drawerHead = (title, extra, back) => `
+    ${back ? `<button type="button" class="back-link" data-drawer-back>← ${esc(back)}</button>` : ""}
+    <div class="drawer-head">
+      <h2 id="drawer-title">${title}</h2>
+      ${extra || ""}
+      <button type="button" class="icon-button drawer-close" aria-label="Close details">${DC.ICON.close}</button>
+    </div>`;
+
+  DC.openDrawer = function (id, from, back) {
+    if (from) drawerReturn = from;
     const o = DC.byId.get(id);
     if (!o) return;
-    drawerOrder = id;
     const planned = new Date(o.date.getTime() + o.plannedDays * 86400000);
     const delayText = o.shipped && o.delay > 0 ? `<span class="t-delay">+${plural(o.delay, "day")}</span>`
       : o.shipped && o.delay < 0 ? `<span class="t-date"> · ${plural(-o.delay, "day")} early</span>` : "";
@@ -179,12 +200,9 @@
       : DC.ISLAND_STATES.has(o.originState) ? "Leaves an island location (" + o.originState + ")" : "Overseas destination";
     const awaiting = DC.isAwaiting(o);
     const decided = DC.AUDIT.filter((a) => a.orderId === o.id);
-    drawer.innerHTML = `
-      <div class="drawer-head">
-        <h2 id="drawer-title">Order #${o.id}</h2>
-        ${DC.statusPill(o)} ${DC.reasonFlag(o)}
-        <button type="button" class="icon-button drawer-close" aria-label="Close order details">${DC.ICON.close}</button>
-      </div>
+    const backLabel = back && back.kind === "customer" ? "Back to " + DC.customersById.get(back.id).name : null;
+    showDrawer({ kind: "order", id, back }, `
+      ${drawerHead(`Order #${o.id}`, DC.statusPill(o) + " " + DC.reasonFlag(o), backLabel)}
       ${awaiting ? `
         <div class="decision-box">
           <p><strong>Awaiting decision:</strong> ${esc(DC.STATUS_LABEL[o.status].toLowerCase())}.</p>
@@ -199,7 +217,7 @@
       </ol>
       <h3>Details</h3>
       <dl class="details">
-        <div><dt>Customer</dt><dd>${esc(o.customer)}<small>${esc(o.segment)} · ID ${o.customerId}</small></dd></div>
+        <div><dt>Customer</dt><dd><button type="button" class="link-button" data-open-customer="${o.customerId}">${esc(o.customer)}</button><small>${esc(o.segment)} · ID ${o.customerId}</small></dd></div>
         <div><dt>From (registered location)</dt><dd>${esc(o.origin)}<small>Store, per data dictionary</small></dd></div>
         <div><dt>Destination</dt><dd>${esc(o.cityEn)}, ${esc(o.country)}<small>${esc(o.region)} · ${esc(o.market)}</small></dd></div>
         <div><dt>Transport</dt><dd>${o.transport === "air" ? "Air" : "Truck"} (assumed)<small>${transportReason}</small></dd></div>
@@ -213,13 +231,47 @@
         <thead><tr><th>Product</th><th class="n">Qty</th><th class="n">Total</th></tr></thead>
         <tbody>${o.items.map((i) => `<tr><td>${esc(i.product)}<br><span class="subtitle">${esc(i.category)} · ${esc(i.department)}</span></td><td class="n">${i.qty}</td><td class="n">${money(i.total, 2)}</td></tr>`).join("")}</tbody>
         <tfoot><tr><td>Order total</td><td class="n">${o.items.reduce((a, i) => a + i.qty, 0)}</td><td class="n">${money(o.total, 2)}</td></tr></tfoot>
-      </table>`;
-    $(".drawer-close", drawer).addEventListener("click", () => drawer._close());
-    DC.bindDecisionButtons(drawer);
-    if (drawer.hidden) openLayer(drawer, drawerReturn, () => { drawerOrder = null; drawerReturn = null; });
-    $(".drawer-close", drawer).focus();
+      </table>`);
   };
-  DC.refreshDrawer = () => { if (drawerOrder !== null && !drawer.hidden) DC.openDrawer(drawerOrder); };
+
+  // ---------- Customer drawer ----------
+  DC.openCustomer = function (id, from) {
+    if (from) drawerReturn = from;
+    const c = DC.customersById.get(id);
+    if (!c) return;
+    const m = DC.metrics(c.orders);
+    showDrawer({ kind: "customer", id }, `
+      ${drawerHead(esc(c.name), `<span class="flag">${esc(c.segment)}</span>`)}
+      <p class="subtitle">Customer ID ${c.id}</p>
+      <div class="mini-stats">
+        <div><span>Orders</span><b class="num">${m.orders}</b></div>
+        <div><span>Net sales</span><b class="num">${money(m.sales)}</b></div>
+        <div><span>Profit</span><b class="num${m.profit < 0 ? " is-bad" : ""}">${money(m.profit)}</b></div>
+        <div><span>Late</span><b class="num${m.late ? " is-bad" : ""}">${m.shipped ? `${m.late} of ${m.shipped}` : "–"}</b></div>
+      </div>
+      <h3>Details</h3>
+      <dl class="details">
+        <div><dt>Registered location</dt><dd>${esc(c.origin)}<small>Store, per data dictionary</small></dd></div>
+        <div><dt>Registered address</dt><dd>${esc(c.street)}<small>Zip ${esc(c.zipcode)}</small></dd></div>
+        <div><dt>Payment types</dt><dd>${[...new Set(c.orders.map((o) => DC.titleCase(o.payment)))].map(esc).join(", ")}</dd></div>
+        <div><dt>Items bought</dt><dd>${m.items}<small>${plural(c.orders.reduce((a, o) => a + o.items.reduce((b, i) => b + i.qty, 0), 0), "unit")}</small></dd></div>
+      </dl>
+      <p class="notice">The dictionary says street and zip belong to the store where the purchase was registered, but each customer has their own. Treat this as unconfirmed until the group decides (plan 10.1).</p>
+      <h3>Orders</h3>
+      <div class="order-list">${c.orders.map((o) => `
+        <button type="button" class="order-line" data-open-order="${o.id}">
+          <span><b>#${o.id}</b><small>${DC.fmtDate(o.date)} · ${esc(o.cityEn)}, ${esc(o.country)}</small></span>
+          <span class="order-line-tags">${DC.statusPill(o)}${DC.reasonFlag(o)}</span>
+          <span class="num order-line-total">${money(o.total)}</span>
+        </button>`).join("")}
+      </div>`);
+  };
+
+  DC.refreshDrawer = () => {
+    if (!drawerView || drawer.hidden) return;
+    if (drawerView.kind === "order") DC.openDrawer(drawerView.id, null, drawerView.back);
+    else DC.openCustomer(drawerView.id);
+  };
 
   // ---------- Decisions: buttons + confirm dialog ----------
   DC.decisionButtons = function (o, compact) {

@@ -432,6 +432,52 @@ a.nav-item[href]:hover { background: var(--canvas); }
 
 .page-foot { margin-top: 30px; font-size: 12.5px; color: var(--ink-2); }
 
+/* ---------- Products & customers ---------- */
+.charts-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bar-row-wide { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 64px; }
+.div-track { position: relative; }
+.div-fill { position: absolute; top: 0; bottom: 0; border-radius: var(--radius-track); }
+.div-zero { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--ink-3); }
+.product-cell { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.thumb {
+  flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
+  background: var(--canvas); color: var(--ink-2); font-size: 12.5px; font-weight: 600; letter-spacing: 0.02em;
+}
+.product-table td:first-child { min-width: 260px; }
+.margin-cell { display: flex; align-items: center; gap: 10px; min-width: 170px; }
+.margin-cell .bar-track { flex: 1; min-width: 50px; height: 8px; }
+.margin-cell b { width: 52px; text-align: right; font-weight: 600; font-size: 13.5px; }
+.flag-loss { border-color: transparent; background: var(--late-soft); color: var(--late-text); }
+.table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.search {
+  display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; min-width: 240px;
+  border: 1px solid var(--card-border); border-radius: var(--radius-pill); background: var(--surface);
+}
+.search:focus-within { outline: 2px solid var(--navy); outline-offset: 1px; }
+.search svg { width: 15px; height: 15px; fill: none; stroke: var(--ink-2); stroke-width: 1.6; stroke-linecap: round; flex: none; }
+.search input { border: 0; background: transparent; outline: none; flex: 1; min-width: 0; font-size: 13.5px; }
+.search input::placeholder { color: var(--ink-2); }
+.customer-table td:first-child { min-width: 180px; }
+
+.back-link { border: 0; background: none; padding: 0; margin-bottom: 12px; color: var(--navy-text); font-weight: 500; font-size: 13.5px; cursor: pointer; }
+.back-link:hover { text-decoration: underline; }
+.mini-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+.mini-stats div { background: var(--canvas); border-radius: var(--radius-control); padding: 10px 12px; display: grid; gap: 2px; min-width: 0; }
+.mini-stats span { font-size: 12px; color: var(--ink-2); }
+.mini-stats b { font-size: 16px; font-weight: 600; white-space: nowrap; }
+.order-list { display: grid; border: 1px solid var(--rule); border-radius: var(--radius-control); overflow: hidden; }
+.order-line {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center;
+  text-align: left; border: 0; border-bottom: 1px solid var(--rule); background: var(--surface); padding: 10px 12px; cursor: pointer;
+}
+.order-line:last-child { border-bottom: 0; }
+.order-line:hover { background: var(--canvas); }
+.order-line:focus-visible { outline-offset: -2px; }
+.order-line b { font-weight: 600; font-feature-settings: "tnum"; }
+.order-line small { display: block; font-size: 12.5px; color: var(--ink-2); }
+.order-line-tags { grid-column: 1; display: flex; gap: 6px; flex-wrap: wrap; }
+.order-line-total { grid-column: 2; grid-row: 1 / 3; font-weight: 600; }
+
 /* ---------- Tooltip ---------- */
 .tooltip {
   position: fixed; z-index: 60; pointer-events: none; max-width: 260px;
@@ -559,6 +605,12 @@ a.nav-item[href]:hover { background: var(--canvas); }
   .bar-row { grid-template-columns: 96px minmax(0, 1fr) 76px; }
   .details { grid-template-columns: minmax(0, 1fr); }
   .qxaxis span:nth-child(even) { visibility: hidden; } /* every other quarter label on phones */
+  .charts-2 { grid-template-columns: minmax(0, 1fr); }
+  .search { min-width: 0; width: 100%; }
+  .table-tools { width: 100%; }
+  .mini-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .product-table td:first-child, .customer-table td:first-child { min-width: 0; }
+  .margin-cell { min-width: 0; }
   .tabs-wrap .tab { flex: 1 1 40%; }
 }
 @media (prefers-reduced-motion: reduce) {
