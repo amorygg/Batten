@@ -1,11 +1,12 @@
 # DataCo Control Tower: dashboard prototype
 
-The overview, Exceptions, Customers and Products screens of the DataCo Control Tower, built on `dataco_sample_100_clean.csv`. Light and dark themes (switch at the bottom of the sidebar).
+The overview, Shipments, Exceptions, Customers and Products screens of the DataCo Control Tower, built on `dataco_sample_100_clean.csv`. Light and dark themes (switch at the bottom of the sidebar).
 
 ## Open it
 Double-click `index.html`. It runs from the file system with no server or build step. The font loads from jsDelivr; without internet it falls back to the system font.
 
 - `#/overview`: stat strip, destination map with routes, shipment list, charts, order drawer
+- `#/shipments`: every order with search, filters (outcome, mode, market), sortable columns and a CSV download of the filtered rows
 - `#/exceptions`: decision queue (Approve / Escalate / Cancel), audit log, transaction demo
 - `#/customers`: customer list with search and segment tabs, segment and payment-type charts, customer drawer with order history
 - `#/products`: product table with price, units, discount and margin, profit by category, discount rate by product
@@ -18,6 +19,7 @@ Double-click `index.html`. It runs from the file system with no server or build 
 | `js/core.js` | Data preparation, metric definitions, decision rules and the decision store |
 | `js/ui.js` | Shared pieces: tooltip, dropdown, order drawer, decision dialog, toast |
 | `js/overview.js` | Overview screen |
+| `js/shipments.js` | Shipments screen |
 | `js/exceptions.js` | Exceptions screen |
 | `js/customers.js` | Customers screen |
 | `js/products.js` | Products screen |
@@ -46,4 +48,4 @@ In the real website, the same steps become one database transaction: lock or ver
 The screens only read `window.DATACO_ORDERS`: a list of orders, each with an `items` list. Replace `data/orders.js` with an endpoint that returns the same shape from your own queries. Replace `DC.decide` in `js/core.js` with a call to your transaction endpoint.
 
 ## Not in this prototype
-The Shipments screen (shown in the menu but inactive), the Database lab pages (group work), and the 3D map, which is planned last.
+The Database lab pages (group work), and the 3D map, which is planned last.

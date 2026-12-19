@@ -71,7 +71,7 @@
       </button>
       <ul class="dropdown-list${align === "right" ? " align-right" : ""}" id="${id}-list" role="listbox" tabindex="-1" aria-label="${esc(label)}" hidden></ul>`;
     const btn = $(".dropdown-button", host), list = $(".dropdown-list", host);
-    const labelOf = (v) => (options.find((o) => o.value === v) || options[0]).label;
+    const labelOf = (v) => (options.find((o) => o.value === v) || options[0] || { label: "" }).label;
 
     function paint() {
       $(".dropdown-value", host).textContent = labelOf(current);
