@@ -28,7 +28,7 @@
         <div class="filters"><div id="sort-filter"></div></div>
       </header>
 
-      <section class="panel stats stats-3" aria-label="Queue figures" id="ex-stats"></section>
+      <section class="stats stats-3" aria-label="Queue figures" id="ex-stats"></section>
 
       <section class="panel queue" aria-labelledby="queue-title">
         <div class="panel-head panel-pad">
@@ -105,20 +105,16 @@
     const queue = DC.ORDERS.filter(DC.isAwaiting);
     const m = DC.metrics(queue);
     const count = (a) => DC.AUDIT.filter((x) => x.action === a).length;
-    const group = (title, subtitle, big, unit, pairs) => `
-      <div class="stat-group">
-        <div class="stat-head"><h2>${title}</h2></div>
-        <p class="subtitle">${subtitle}</p>
-        <p class="stat-big"><strong>${big}</strong>${unit ? `<span>${unit}</span>` : ""}</p>
-        <dl class="stat-pair stat-pair-3">${pairs.map(([k, v, bad]) => `<div><dt>${k}</dt><dd class="num${bad ? " is-bad" : ""}">${v}</dd></div>`).join("")}</dl>
-      </div>`;
     $("#ex-stats").innerHTML =
-      group("In queue", "Orders awaiting a decision", m.orders, m.orders === 1 ? "order" : "orders",
-        [["Fraud", m.fraud, m.fraud > 0], ["Payment", m.payment], ["On hold", m.onHold]]) +
-      group("At stake", "Net sales of queued orders", money(m.sales), "",
-        [["Shipped late", m.late, m.late > 0], ["Not shipped", m.orders - m.shipped], ["Customers", m.customers]]) +
-      group("Decisions", "Saved in the audit log", DC.AUDIT.length, DC.AUDIT.length === 1 ? "entry" : "entries",
-        [["Approved", count("approve")], ["Escalated", count("escalate")], ["Canceled", count("cancel")]]);
+      DC.statCard({ title: "In queue", subtitle: "Orders awaiting a decision", icon: "alert", tone: "hero",
+        big: m.orders, unit: m.orders === 1 ? "order" : "orders",
+        pairs: [["Fraud", m.fraud, m.fraud > 0], ["Payment", m.payment], ["On hold", m.onHold]] }) +
+      DC.statCard({ title: "At stake", subtitle: "Net sales of queued orders", icon: "wallet",
+        big: money(m.sales),
+        pairs: [["Shipped late", m.late, m.late > 0], ["Not shipped", m.orders - m.shipped], ["Customers", m.customers]] }) +
+      DC.statCard({ title: "Decisions", subtitle: "Saved in the audit log", icon: "log",
+        big: DC.AUDIT.length, unit: DC.AUDIT.length === 1 ? "entry" : "entries",
+        pairs: [["Approved", count("approve")], ["Escalated", count("escalate")], ["Canceled", count("cancel")]] });
   }
 
   function renderQueue() {

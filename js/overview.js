@@ -40,7 +40,7 @@
         <p class="date-range" id="date-range"></p>
       </header>
 
-      <section class="panel stats" aria-label="Key figures" id="stats"></section>
+      <section class="stats" aria-label="Key figures" id="stats"></section>
 
       <section class="panel map-module" aria-labelledby="map-title">
         <div class="map-panel">
@@ -70,7 +70,7 @@
         </div>
       </section>
 
-      <section class="panel charts" aria-label="Trends">
+      <section class="charts" aria-label="Trends">
         <article class="chart-card chart-wide" id="chart-quarter"></article>
         <article class="chart-card" id="chart-mode"></article>
         <article class="chart-card" id="chart-dept"></article>
@@ -109,26 +109,21 @@
   }
 
   function renderStats(m) {
-    const group = (title, subtitle, big, unit, pairs, link) => `
-      <div class="stat-group">
-        <div class="stat-head">
-          <h2>${title}</h2>
-          ${link ? `<a class="stat-link" href="${link}">Open queue<span aria-hidden="true"> →</span></a>` : ""}
-        </div>
-        <p class="subtitle">${subtitle}</p>
-        <p class="stat-big"><strong>${big}</strong>${unit ? `<span>${unit}</span>` : ""}</p>
-        <dl class="stat-pair">${pairs.map(([k, v, bad]) => `<div><dt>${k}</dt><dd class="num${bad ? " is-bad" : ""}">${v}</dd></div>`).join("")}</dl>
-      </div>`;
     const avg = m.avgVsPlan === null ? "–" : signed(m.avgVsPlan) + " d";
     $("#stats").innerHTML =
-      group("Shipments", "Orders in sample", m.orders.toLocaleString("en-US"), m.orders === 1 ? "order" : "orders",
-        [["Items", m.items], ["Customers", m.customers]]) +
-      group("Delivery", `On time or early, of ${plural(m.shipped, "shipped order")}`, m.onTime === null ? "–" : pct(m.onTime), "",
-        [["Late", m.late, m.late > 0], ["Avg vs plan", avg]]) +
-      group("Revenue", "Net sales, after discount", money(m.sales), "",
-        [["Profit", money(m.profit), m.profit < 0], ["Loss orders", m.lossOrders, m.lossOrders > 0]]) +
-      group("Exceptions", `Awaiting decision${m.onHold ? ` · incl. ${m.onHold} on hold` : ""}`, m.awaiting, m.awaiting === 1 ? "order" : "orders",
-        [["Fraud", m.fraud, m.fraud > 0], ["Payment", m.payment]], "#/exceptions");
+      DC.statCard({ title: "Shipments", subtitle: "Orders in sample", icon: "box", tone: "hero",
+        big: m.orders.toLocaleString("en-US"), unit: m.orders === 1 ? "order" : "orders",
+        pairs: [["Items", m.items], ["Customers", m.customers]] }) +
+      DC.statCard({ title: "Delivery", subtitle: "On time or early", icon: "truck",
+        big: m.onTime === null ? "–" : pct(m.onTime), unit: `of ${m.shipped} shipped`,
+        pairs: [["Late", m.late, m.late > 0], ["Avg vs plan", avg]] }) +
+      DC.statCard({ title: "Revenue", subtitle: "Net sales, after discount", icon: "wallet",
+        big: money(m.sales),
+        pairs: [["Profit", money(m.profit), m.profit < 0], ["Loss orders", m.lossOrders, m.lossOrders > 0]] }) +
+      DC.statCard({ title: "Exceptions", subtitle: "Awaiting decision", icon: "alert",
+        tone: m.awaiting ? "alert" : "", big: m.awaiting, unit: m.awaiting === 1 ? "order" : "orders",
+        link: { href: "#/exceptions", label: "Open queue" },
+        pairs: [["Fraud", m.fraud, m.fraud > 0], ["Payment", m.payment], ["On hold", m.onHold]] });
   }
 
   // ---------- Map ----------
@@ -157,7 +152,7 @@
       routeLayer.appendChild(DC.svg("path", {
         d: routePath(o.originXY, o.destXY, o.transport === "air"),
         class: "route" + (o.late ? " is-late" : "") + (state.country && o.country !== state.country ? " is-dim" : ""),
-        stroke: OUTCOME[o.outcome].hex,
+        style: `stroke:${OUTCOME[o.outcome].color}`,
       }));
     });
 
@@ -188,10 +183,10 @@
         tabindex: 0, role: "button", "aria-pressed": selected ? "true" : "false",
         "aria-label": `${g.country}: ${plural(m.orders, "order")}, ${m.late} of ${m.shipped} shipped late, net sales ${money(m.sales)}. Press Enter to filter.`,
       });
-      el.appendChild(DC.svg("circle", { cx, cy, r, fill: m.shipped ? OUTCOME.ontime.hex : OUTCOME.canceled.hex }));
+      el.appendChild(DC.svg("circle", { cx, cy, r, style: `fill:${m.shipped ? OUTCOME.ontime.color : OUTCOME.canceled.color}` }));
       if (m.shipped) {
         const w = wedge(cx, cy, r, m.late / m.shipped);
-        if (w) el.appendChild(DC.svg("path", { d: w, fill: OUTCOME.late.hex }));
+        if (w) el.appendChild(DC.svg("path", { d: w, style: `fill:${OUTCOME.late.color}` }));
       }
       el.appendChild(DC.svg("circle", { cx, cy, r: r + 1, class: "ring" }));
       el.appendChild(DC.svg("circle", { cx, cy, r: Math.max(r + 4, 12), fill: "transparent" })); // larger hit area

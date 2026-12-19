@@ -44,6 +44,22 @@
   };
   DC.onStoreChange(() => { DC.rerender(); DC.toast("Another tab saved a decision. The figures are updated.", ""); });
 
+  // Theme switch: light / dark, remembered in this browser.
+  const toggle = $("#theme-toggle");
+  function paintToggle() {
+    const dark = document.documentElement.getAttribute("data-theme") === "dark";
+    toggle.setAttribute("aria-pressed", String(dark));
+    toggle.querySelector("span").textContent = dark ? "Light mode" : "Dark mode";
+    toggle.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+  }
+  toggle.addEventListener("click", () => {
+    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try { localStorage.setItem("dataco.theme", next); } catch (e) { /* private mode: not remembered */ }
+    paintToggle();
+  });
+  paintToggle();
+
   window.addEventListener("hashchange", route);
   route();
 })(window.DC);

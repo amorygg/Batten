@@ -15,6 +15,26 @@
   };
   DC.routeText = (o) => `${o.origin} → ${o.cityEn}, ${o.country}`;
 
+  // ---------- Stat card ----------
+  const STAT_ICONS = {
+    box: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6.5 10 3l7 3.5v7L10 17l-7-3.5z"/><path d="M3 6.5 10 10l7-3.5M10 10v7"/></svg>',
+    truck: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h10v8H2zM12 8h3.5L18 11v2h-6"/><circle cx="5.5" cy="14.5" r="1.6"/><circle cx="14.5" cy="14.5" r="1.6"/></svg>',
+    wallet: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="5" width="15" height="11" rx="2"/><path d="M2.5 8.5h15M13 12.2h1.5"/></svg>',
+    alert: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3 18 17H2z"/><path d="M10 8.5v3.5M10 14.5v.01"/></svg>',
+    log: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="3" width="12" height="14" rx="2"/><path d="M7 7h6M7 10h6M7 13h4"/></svg>',
+  };
+  /** One KPI card: title, subtitle, big number, secondary numbers. tone: "hero" | "alert" | "". */
+  DC.statCard = function ({ title, subtitle, big, unit, pairs, icon, tone, link }) {
+    return `
+      <div class="stat-group card${tone ? " is-" + tone : ""}">
+        <span class="stat-icon" aria-hidden="true">${STAT_ICONS[icon] || ""}</span>
+        <div class="stat-head"><h2>${title}</h2></div>
+        <p class="subtitle">${subtitle}</p>
+        <p class="stat-big"><strong>${big}</strong>${unit ? `<span>${unit}</span>` : ""}${link ? `<a class="stat-link" href="${link.href}">${link.label}<span aria-hidden="true"> →</span></a>` : ""}</p>
+        <dl class="stat-pair${pairs.length === 3 ? " stat-pair-3" : ""}">${pairs.map(([k, v, bad]) => `<div><dt>${k}</dt><dd class="num${bad ? " is-bad" : ""}">${v}</dd></div>`).join("")}</dl>
+      </div>`;
+  };
+
   // ---------- Tooltip ----------
   const tip = $("#tooltip");
   DC.showTip = function (html, evt, anchor) {
