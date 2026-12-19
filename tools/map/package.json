@@ -1,0 +1,11 @@
+{
+  "name": "dataco-map-builder",
+  "private": true,
+  "type": "module",
+  "description": "Builds data/world-map.js once from world-atlas. Run: npm install && node build_map.mjs",
+  "devDependencies": {
+    "d3-geo": "^3.1.1",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  }
+}
