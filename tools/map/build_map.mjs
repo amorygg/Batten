@@ -2,8 +2,23 @@
 // projection, Antarctica removed) plus the projection parameters, so the
 // dashboard can place stores and destinations with the same projection.
 import { readFileSync, writeFileSync } from "node:fs";
-import { geoNaturalEarth1, geoPath } from "d3-geo";
+import { geoNaturalEarth1, geoPath, geoArea, geoCentroid } from "d3-geo";
 import { feature } from "topojson-client";
+import countriesIso from "i18n-iso-countries";
+
+// Centre of a country = centroid of its largest polygon, so overseas
+// territories (French Guiana, Alaska) don't drag the point away.
+function mainCentroid(f) {
+  const g = f.geometry;
+  if (!g) return null;
+  const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+  let best = polys[0], bestArea = -1;
+  for (const coords of polys) {
+    const a = geoArea({ type: "Polygon", coordinates: coords });
+    if (a > bestArea) { bestArea = a; best = coords; }
+  }
+  return geoCentroid({ type: "Polygon", coordinates: best }).map((v) => Math.round(v * 100) / 100);
+}
 
 const topo = JSON.parse(readFileSync("node_modules/world-atlas/countries-110m.json", "utf8"));
 const countries = feature(topo, topo.objects.countries);
@@ -22,7 +37,13 @@ const out = {
   height: H,
   scale: projection.scale(),
   translate: projection.translate(),
-  countries: countries.features.map((f) => ({ id: f.id ?? null, name: f.properties.name, d: round(path(f)) })),
+  countries: countries.features.map((f) => ({
+    id: f.id ?? null,
+    a2: f.id ? countriesIso.numericToAlpha2(f.id) || null : f.properties.name === "Kosovo" ? "XK" : null,
+    name: f.properties.name,
+    c: mainCentroid(f),
+    d: round(path(f)),
+  })),
 };
 // Reference point for checking the browser's projection code.
 out.check = { lonlat: [13.4, 52.52], xy: projection([13.4, 52.52]) };

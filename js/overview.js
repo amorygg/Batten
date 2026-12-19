@@ -28,7 +28,7 @@
       <header class="page-header">
         <div class="page-title">
           <h1 tabindex="-1">Operations overview</h1>
-          <p class="subtitle">Orders, delivery and exceptions across the DataCo sample</p>
+          <p class="subtitle">Orders, delivery and exceptions across the DataCo ${DC.IMPORT ? "import" : "sample"}</p>
         </div>
         <div class="filters" role="group" aria-label="Filters">
           <div id="market-filter"></div>
@@ -77,7 +77,7 @@
       </section>
 
       <footer class="page-foot">
-        <p>Source: <code>dataco_sample_100_clean.csv</code>, 100 order items from the DataCo dataset (cleaning in <code>cleaning_log.md</code>). Prototype on static data. The live version reads the same figures from the group's database.</p>
+        <p>${DC.IMPORT ? `Source: <code>${esc(DC.IMPORT.fileName)}</code>, imported ${DC.fmtDate(new Date(DC.IMPORT.importedAt))} (${DC.ORDERS.reduce((a, o) => a + o.items.length, 0).toLocaleString("en-US")} order items, cleaned on import). Restore the sample on the Import data screen.` : `Source: <code>dataco_sample_100_clean.csv</code>, 100 order items from the DataCo dataset (cleaning in <code>cleaning_log.md</code>).`} Prototype on static data. The live version reads the same figures from the group's database.</p>
       </footer>`;
 
     const markets = [...new Set(DC.ORDERS.map((o) => o.market))].sort();
@@ -111,7 +111,7 @@
   function renderStats(m) {
     const avg = m.avgVsPlan === null ? "–" : signed(m.avgVsPlan) + " d";
     $("#stats").innerHTML =
-      DC.statCard({ title: "Shipments", subtitle: "Orders in sample", icon: "box", tone: "hero",
+      DC.statCard({ title: "Shipments", subtitle: DC.IMPORT ? "Orders in imported file" : "Orders in sample", icon: "box", tone: "hero",
         big: m.orders.toLocaleString("en-US"), unit: m.orders === 1 ? "order" : "orders",
         pairs: [["Items", m.items], ["Customers", m.customers]] }) +
       DC.statCard({ title: "Delivery", subtitle: "On time or early", icon: "truck",
@@ -148,7 +148,7 @@
     $$(".land", landLayer).forEach((p) => p.classList.toggle("has-orders", hit.has(p.dataset.id)));
 
     routeLayer.replaceChildren();
-    marketList.filter((o) => o.destXY).forEach((o) => {
+    marketList.filter((o) => o.destXY && o.originXY).forEach((o) => {
       routeLayer.appendChild(DC.svg("path", {
         d: routePath(o.originXY, o.destXY, o.transport === "air"),
         class: "route" + (o.late ? " is-late" : "") + (state.country && o.country !== state.country ? " is-dim" : ""),
@@ -161,6 +161,7 @@
     marketList.forEach((o) => storeCounts.set(o.origin, (storeCounts.get(o.origin) || 0) + 1));
     storeCounts.forEach((n, name) => {
       const s = DC.stores.get(name);
+      if (!s.xy) return; // no valid coordinates for this location
       const r = DC.svg("rect", { x: s.xy[0] - 3.5, y: s.xy[1] - 3.5, width: 7, height: 7, rx: 1.5, class: "store" });
       bindTip(r, () => `<strong>${esc(name)}</strong><div class="tt-row"><span>Registered location (store, per data dictionary)</span></div>${ttRow("Orders in view", n)}`);
       storeLayer.appendChild(r);

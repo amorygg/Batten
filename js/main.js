@@ -60,6 +60,18 @@
   });
   paintToggle();
 
+  // Clean address: ".../index.html#/overview" shows as ".../#/overview" when served over http(s).
+  // (Browsers don't allow changing the path of a file:// page, so a double-clicked file keeps it.)
+  if (/^https?:$/.test(location.protocol) && /\/index\.html$/i.test(location.pathname)) {
+    history.replaceState(history.state, "", location.pathname.replace(/index\.html$/i, "") + location.search + location.hash);
+  }
+
+  // Which data is loaded: bundled sample or an imported file.
+  const src = $("#data-source");
+  if (src) src.textContent = DC.IMPORT ? `Data: ${DC.IMPORT.fileName} · ${DC.ORDERS.reduce((a, o) => a + o.items.length, 0).toLocaleString("en-US")} rows` : "Prototype · 100-row sample";
+  const flash = sessionStorage.getItem("dataco.flash");
+  if (flash) { sessionStorage.removeItem("dataco.flash"); setTimeout(() => DC.toast(flash, "good"), 50); }
+
   window.addEventListener("hashchange", route);
   route();
 })(window.DC);

@@ -32,6 +32,47 @@ window.DC = window.DC || {};
     "SudAfrica": ["South Africa", "710", [24.0, -29.0]],
   };
   const CITY_EN = { "Viena": "Vienna", "Yakarta": "Jakarta", "Berlín": "Berlin", "Gómel": "Gomel" };
+
+  // Any other country name (e.g. from an imported file) is matched through the browser's own
+  // Spanish and English country names, then placed at the centre of its largest land area.
+  const norm = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]/g, "");
+  const ALIASES = { // DataCo spellings that differ from the standard Spanish names
+    costademarfil: "CI", hongkong: "HK", republicadelcongo: "CG", suazilandia: "SZ", macedonia: "MK",
+    republicacheca: "CZ", timororiental: "TL", birmania: "MM", myanmarbirmania: "MM", estadosunidos: "US",
+  };
+  const EN_OVERRIDE = { US: "United States", CD: "DR Congo", CG: "Republic of the Congo", HK: "Hong Kong", MM: "Myanmar" };
+  const countryIndex = (() => {
+    const index = new Map();
+    const byA2 = new Map(window.WORLD_MAP.countries.filter((c) => c.a2).map((c) => [c.a2, c]));
+    let dnEs = null, dnEn = null;
+    try {
+      dnEs = new Intl.DisplayNames(["es"], { type: "region", fallback: "none" });
+      dnEn = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" });
+    } catch (e) { /* very old browser: only the fixed table below works */ }
+    const entry = (a2) => {
+      const m = byA2.get(a2);
+      return { a2, en: EN_OVERRIDE[a2] || (dnEn && dnEn.of(a2)) || (m && m.name) || a2, id: m ? m.id : null, lonlat: m ? m.c : null };
+    };
+    if (dnEs) {
+      const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      for (const x of A) for (const y of A) {
+        const a2 = x + y, es = dnEs.of(a2), en = dnEn.of(a2);
+        if (!es && !en) continue;
+        const e = entry(a2);
+        if (es) index.set(norm(es), e);
+        if (en && !index.has(norm(en))) index.set(norm(en), e);
+      }
+    }
+    byA2.forEach((m, a2) => { if (!index.has(norm(m.name))) index.set(norm(m.name), entry(a2)); });
+    Object.entries(ALIASES).forEach(([k, a2]) => index.set(k, entry(a2)));
+    return index;
+  })();
+  /** Spanish country name -> [English name, world-atlas id or null, [lon, lat] or null]. Unknown -> null. */
+  DC.resolveCountry = function (es) {
+    if (COUNTRIES[es]) return COUNTRIES[es];
+    const e = countryIndex.get(norm(es));
+    return e ? [e.en, e.id, e.lonlat] : null;
+  };
   // Assumed transport rule (plan 10.2): truck only from the US mainland to a destination reachable by land.
   const TRUCK_COUNTRIES = new Set(["United States", "Canada", "Mexico", "Guatemala", "Belize", "Honduras", "El Salvador", "Nicaragua", "Costa Rica", "Panama"]);
   DC.ISLAND_STATES = new Set(["PR", "HI"]);
@@ -88,14 +129,22 @@ window.DC = window.DC || {};
   })();
 
   // ---------- Prepare orders ----------
+  // Data source: an imported file (Import data screen) replaces the bundled sample.
+  DC.DATA_KEY = "dataco.import.v1";
+  DC.IMPORT = null;
+  let source = window.DATACO_ORDERS;
+  try {
+    const saved = JSON.parse(localStorage.getItem(DC.DATA_KEY));
+    if (saved && Array.isArray(saved.orders) && saved.orders.length) { source = saved.orders; DC.IMPORT = saved.meta || {}; }
+  } catch (e) { /* unreadable import: fall back to the sample */ }
+
   DC.stores = new Map(); // "City, ST" -> {name, lat, lon, n, xy}
-  DC.ORDERS = window.DATACO_ORDERS.map((o) => {
-    const c = COUNTRIES[o.countryEs] || [o.countryEs, null, null];
-    if (!COUNTRIES[o.countryEs]) console.warn("Unknown country:", o.countryEs);
+  DC.ORDERS = source.map((o) => {
+    const c = DC.resolveCountry(o.countryEs) || [o.countryEs, null, null];
     const origin = o.originCity + ", " + o.originState;
     if (!DC.stores.has(origin)) DC.stores.set(origin, { name: origin, lat: 0, lon: 0, n: 0 });
     const s = DC.stores.get(origin);
-    s.lat += o.lat; s.lon += o.lon; s.n += 1;
+    if (o.lat !== null && o.lon !== null) { s.lat += o.lat; s.lon += o.lon; s.n += 1; } // invalid coordinates are null
     const outcome = OUTCOME_FROM_STATUS[o.delivery];
     const truck = !DC.ISLAND_STATES.has(o.originState) && TRUCK_COUNTRIES.has(c[0]);
     return Object.assign({}, o, {
@@ -114,7 +163,9 @@ window.DC = window.DC || {};
     });
   });
   // Group nearby coordinates of one city + state into one marker (plan 5.3).
-  DC.stores.forEach((s) => { s.lat /= s.n; s.lon /= s.n; s.xy = DC.project(s.lon, s.lat); });
+  DC.stores.forEach((s) => {
+    if (s.n) { s.lat /= s.n; s.lon /= s.n; s.xy = DC.project(s.lon, s.lat); } else { s.xy = null; }
+  });
   DC.ORDERS.forEach((o) => {
     o.originXY = DC.stores.get(o.origin).xy;
     o.destXY = o.destLonLat ? DC.project(o.destLonLat[0], o.destLonLat[1]) : null;

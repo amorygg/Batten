@@ -54,7 +54,7 @@
 
         <section class="panel panel-pad demo" aria-labelledby="demo-title">
           <h2 id="demo-title">Transaction demo</h2>
-          <p class="subtitle">How a decision is saved, for the Database lab (plan 6.5)</p>
+          <p class="subtitle">How a decision is saved as one transaction</p>
           <ol class="demo-steps">
             <li>Read the order's current status and version.</li>
             <li>Check the version is still the one you saw, and that the decision is allowed.</li>
