@@ -46,10 +46,16 @@
         <div class="map-panel">
           <div class="panel-head">
             <div>
-              <h2 id="map-title">Where orders are going</h2>
-              <p class="subtitle">Bubble size = orders per destination country; red wedge = share of shipped orders that were late</p>
+              <div class="map-title-row">
+                <h2 id="map-title">Where orders are going</h2>
+                <div class="seg" role="group" aria-label="Map view">
+                  <button type="button" data-view="2d" aria-pressed="true">2D</button>
+                  <button type="button" data-view="3d" aria-pressed="false">3D</button>
+                </div>
+              </div>
+              <p class="subtitle" id="map-sub">Bubble size = orders per destination country; red wedge = share of shipped orders that were late</p>
             </div>
-            <ul class="legend" aria-label="Map legend">
+            <ul class="legend" id="map-legend" aria-label="Map legend">
               <li><span class="key key-dot" style="--c: var(--navy)"></span>On time or early</li>
               <li><span class="key key-dot" style="--c: var(--late)"></span>Late share</li>
               <li><span class="key key-dot" style="--c: var(--ink-3)"></span>No shipped orders</li>
@@ -57,8 +63,19 @@
               <li><span class="key key-dash"></span>Late route</li>
             </ul>
           </div>
-          <div class="map-wrap"><svg id="map" role="group" aria-label="World map of destinations"></svg></div>
-          <p class="caption">Origin = registered location (the store, per the data dictionary). Air or truck is <em>assumed</em> from the route: the dataset has no transport column. Destinations are placed at the country centre.</p>
+          <div class="map-wrap">
+            <svg id="map" role="group" aria-label="World map of destinations"></svg>
+            <div class="map3d" id="map3d" hidden>
+              <div class="map3d-canvas"></div>
+              <div class="map3d-hud">
+                <button type="button" class="btn" id="m3-play"></button>
+                <button type="button" class="btn" id="m3-reset">Reset view</button>
+              </div>
+              <p class="map3d-hint">Drag to rotate · scroll to zoom · right-drag to pan · click a vehicle or a stack</p>
+              <p class="map3d-loading" id="m3-loading">Loading 3D view…</p>
+            </div>
+          </div>
+          <p class="caption">Origin = registered location (the store, per the data dictionary). Air or truck is <em>assumed</em> from the route: the dataset has no transport column. Destinations are placed at the country centre.<span id="m3-caption" hidden> In 3D, each cube is one order and vehicles move faster or slower with the actual shipping days.</span></p>
         </div>
         <div class="list-panel">
           <div class="list-head">
@@ -95,8 +112,64 @@
     landLayer = DC.svg("g", {}); routeLayer = DC.svg("g", {}); storeLayer = DC.svg("g", {}); bubbleLayer = DC.svg("g", {});
     DC.MAP.countries.forEach((c) => landLayer.appendChild(DC.svg("path", { d: c.d, class: "land", "data-id": c.id || "" })));
     map.append(landLayer, routeLayer, storeLayer, bubbleLayer);
+
+    $$(".seg [data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+    $("#m3-reset").addEventListener("click", () => DC.map3d.resetView());
+    $("#m3-play").addEventListener("click", () => { DC.map3d.setPlaying(!DC.map3d.isPlaying()); paintPlay(); });
     render();
+    // 3D stays the choice for this tab, but phones start in 2D (plan 5.6).
+    if (sessionStorage.getItem("dataco.mapView") === "3d" && window.innerWidth >= 760) setView("3d");
   }
+
+  // ---------- 2D / 3D switch ----------
+  const LEGEND_2D = `
+    <li><span class="key key-dot" style="--c: var(--navy)"></span>On time or early</li>
+    <li><span class="key key-dot" style="--c: var(--late)"></span>Late share</li>
+    <li><span class="key key-dot" style="--c: var(--ink-3)"></span>No shipped orders</li>
+    <li><span class="key key-square"></span>Registered location</li>
+    <li><span class="key key-dash"></span>Late route</li>`;
+  const LEGEND_3D = `
+    <li><span class="key key-bar" style="--c: var(--navy)"></span>On time</li>
+    <li><span class="key key-bar" style="--c: var(--sky)"></span>Early</li>
+    <li><span class="key key-bar" style="--c: var(--late)"></span>Late</li>
+    <li><span class="key key-bar" style="--c: var(--ink-3)"></span>Canceled (no vehicle)</li>
+    <li><span class="key key-dash"></span>Late route</li>`;
+  let view = "2d";
+  function paintPlay() {
+    const b = $("#m3-play");
+    if (b) b.textContent = DC.map3d.isPlaying() ? "Pause" : "Play";
+  }
+  function setView(next) {
+    if (next === view && (next === "2d" || DC.map3d.active)) return;
+    view = next;
+    sessionStorage.setItem("dataco.mapView", next);
+    $$(".seg [data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === next)));
+    const is3d = next === "3d";
+    $("#map").style.display = is3d ? "none" : "";
+    $("#map3d").hidden = !is3d;
+    $("#m3-caption").hidden = !is3d;
+    $("#map-legend").innerHTML = is3d ? LEGEND_3D : LEGEND_2D;
+    $("#map-sub").textContent = is3d
+      ? "Warehouses = registered locations; cube stacks = orders per destination, colored by outcome"
+      : "Bubble size = orders per destination country; red wedge = share of shipped orders that were late";
+    if (!is3d) { DC.map3d.destroy(); return; }
+    $("#m3-loading").hidden = false;
+    $("#m3-loading").textContent = "Loading 3D view…";
+    DC.map3d.mount($("#map3d"), {
+      onOpenOrder: (id) => DC.openDrawer(id, $(".seg [data-view='3d']")),
+      onSelectCountry: (country) => { state.country = state.country === country ? null : country; render(); },
+    }).then(() => {
+      $("#m3-loading").hidden = true;
+      paintPlay();
+      DC.map3d.update(inMarket(), state.country);
+    }).catch((e) => {
+      console.warn("3D view unavailable:", e);
+      view = "3d"; setView("2d");
+      const why = e && /WebGL/.test(e.message) ? "this browser has WebGL turned off" : "the 3D library couldn't be downloaded (no internet?)";
+      DC.toast(`The 3D view couldn't start: ${why}. Showing the 2D map.`, "bad");
+    });
+  }
+  function unmount() { DC.map3d.destroy(); view = "2d"; }
 
   // ---------- Header & stats ----------
   function renderHeader(list) {
@@ -365,6 +438,7 @@
     renderHeader(list);
     renderStats(metrics(list));
     renderMap(marketList);
+    if (view === "3d" && DC.map3d.active) DC.map3d.update(marketList, state.country);
     renderList(list);
     renderQuarterChart(list);
     renderModeChart(list);
@@ -372,5 +446,5 @@
   }
 
   DC.screens = DC.screens || {};
-  DC.screens.overview = { title: "Operations overview", mount, update: render };
+  DC.screens.overview = { title: "Operations overview", mount, update: render, unmount };
 })(window.DC);

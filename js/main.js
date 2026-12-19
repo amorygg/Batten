@@ -20,6 +20,7 @@
     const name = (location.hash.replace(/^#\/?/, "") || "overview").split("?")[0];
     const screen = DC.screens[name] ? name : "overview";
     const changed = screen !== current;
+    if (changed && current && DC.screens[current].unmount) DC.screens[current].unmount();
     current = screen;
     if (changed) {
       DC.hideTip();
