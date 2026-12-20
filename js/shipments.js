@@ -32,7 +32,7 @@
       <header class="page-header">
         <div class="page-title">
           <h1 tabindex="-1">Shipments</h1>
-          <p class="subtitle">Every order in the sample, with its route, service level and outcome</p>
+          <p class="subtitle">Every order in the database, with its route, service level and outcome</p>
         </div>
         <div class="filters"><button type="button" class="btn" id="export-csv">
           <svg viewBox="0 0 16 16" aria-hidden="true" class="btn-icon"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>

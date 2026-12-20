@@ -3,7 +3,7 @@
   "use strict";
   const { $, $$, esc, money, pct, signed, plural, OUTCOME, metrics, bindTip, ttRow, hideTip } = DC;
 
-  // Fixed quarter axis over the whole sample, so filters never shift it.
+  // Fixed quarter axis over all orders, so filters never shift it.
   const QUARTERS = (() => {
     const dates = DC.ORDERS.map((o) => o.date);
     const min = new Date(Math.min(...dates)), max = new Date(Math.max(...dates));
@@ -18,6 +18,12 @@
   const quarterKey = (d) => d.getFullYear() + "-" + Math.floor(d.getMonth() / 3);
 
   const state = { market: "all", country: null, route: null, tab: "all", tables: {} };
+  // What the map shows: the four outcomes, and whether late routes are dashed. Remembered in this browser.
+  const SHOW_KEY = "dataco.mapShow";
+  const OUTCOMES = ["ontime", "early", "late", "canceled"];
+  const show = { ontime: true, early: true, late: true, canceled: true, lateRoute: true };
+  try { Object.assign(show, JSON.parse(localStorage.getItem(SHOW_KEY)) || {}); } catch (e) { /* defaults */ }
+  const onMap = (list) => list.filter((o) => show[o.outcome]);
   const inMarket = () => DC.ORDERS.filter((o) => state.market === "all" || o.market === state.market);
   const inScope = () => inMarket().filter((o) => !state.country || o.country === state.country);
 
@@ -28,7 +34,7 @@
       <header class="page-header">
         <div class="page-title">
           <h1 tabindex="-1">Operations overview</h1>
-          <p class="subtitle">Orders, delivery and exceptions across the DataCo ${DC.IMPORT ? "import" : "sample"}</p>
+          <p class="subtitle">Orders, delivery and exceptions across the DataCo database</p>
         </div>
         <div class="filters" role="group" aria-label="Filters">
           <div id="market-filter"></div>
@@ -53,18 +59,21 @@
                   <button type="button" data-view="3d" aria-pressed="false">3D</button>
                 </div>
               </div>
-              <p class="subtitle" id="map-sub">Bubble size = orders per destination country; red wedge = share of shipped orders that were late</p>
+              <p class="subtitle" id="map-sub">${SUB_2D}</p>
             </div>
-            <ul class="legend" id="map-legend" aria-label="Map legend">
-              <li><span class="key key-dot" style="--c: var(--navy)"></span>On time or early</li>
-              <li><span class="key key-dot" style="--c: var(--late)"></span>Late share</li>
-              <li><span class="key key-dot" style="--c: var(--ink-3)"></span>No shipped orders</li>
-              <li><span class="key key-square"></span>Registered location</li>
-              <li><span class="key key-dash"></span>Late route</li>
-            </ul>
+          </div>
+          <div class="map-toolbar">
+            <div class="map-toggles" role="group" aria-label="Show on map" id="map-toggles"></div>
+            <span class="map-key" id="map-key">${KEY_2D}</span>
           </div>
           <div class="map-wrap">
             <svg id="map" role="group" aria-label="World map of destinations"></svg>
+            <div class="map-zoom" id="map-zoom" role="group" aria-label="Zoom">
+              <button type="button" class="map-zoom-btn" data-zoom="in" aria-label="Zoom in"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+              <button type="button" class="map-zoom-btn" data-zoom="out" aria-label="Zoom out"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9"/></svg></button>
+              <button type="button" class="map-zoom-btn" data-zoom="reset" aria-label="Show the whole world"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
+            </div>
+            <p class="map-empty" id="map-empty" hidden>Nothing to show. Turn on an outcome above the map.</p>
             <div class="map3d" id="map3d" hidden>
               <div class="map3d-canvas"></div>
               <div class="map3d-hud">
@@ -76,7 +85,7 @@
             </div>
           </div>
           <div class="route-card" id="route-card" role="region" aria-label="Selected route" aria-live="polite" hidden></div>
-          <p class="caption">Origin = registered location (the store, per the data dictionary). Air or truck is <em>assumed</em> from the route: the dataset has no transport column. Destinations are placed at the country centre.<span id="m3-caption" hidden> In 3D, each cube is one order and vehicles move faster or slower with the actual shipping days.</span></p>
+          <p class="caption"><span id="zoom-hint">Ctrl + scroll or the buttons to zoom, drag to move around. </span>Origin = registered location (the store, per the data dictionary). Air or truck is <em>assumed</em> from the route: the dataset has no transport column. Destinations are placed at the country centre.<span id="m3-caption" hidden> In 3D, each cube is one order and vehicles move faster or slower with the actual shipping days.</span></p>
         </div>
         <div class="list-panel">
           <div class="list-head">
@@ -95,7 +104,7 @@
       </section>
 
       <footer class="page-foot">
-        <p>${DC.IMPORT ? `Source: <code>${esc(DC.IMPORT.fileName)}</code>, imported ${DC.fmtDate(new Date(DC.IMPORT.importedAt))} (${DC.ORDERS.reduce((a, o) => a + o.items.length, 0).toLocaleString("en-US")} order items, cleaned on import). Restore the sample on the Import data screen.` : `Source: <code>dataco_sample_100_clean.csv</code>, 100 order items from the DataCo dataset (cleaning in <code>cleaning_log.md</code>).`} Prototype on static data. The live version reads the same figures from the group's database.</p>
+        <p>Source: the DataCo 3NF database (11 tables, SQL in <code>sql/</code>): ${DC.plural(DC.ORDERS.length, "order")} with ${DC.ORDERS.reduce((a, o) => a + o.items.length, 0)} order items, joined into <code>data/orders.js</code>.</p>
       </footer>`;
 
     const markets = [...new Set(DC.ORDERS.map((o) => o.market))].sort();
@@ -111,7 +120,18 @@
     $("#map").addEventListener("click", (e) => { if (!e.target.closest(".bubble, .route-hit, .store")) clearSelection(); });
 
     const map = $("#map");
-    map.setAttribute("viewBox", `0 0 ${DC.MAP.width} ${DC.MAP.height}`);
+    vb = { x: 0, y: 0, w: DC.MAP.width, h: DC.MAP.height };
+    applyViewBox();
+    bindZoom(map);
+    $("#map-toggles").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-show]");
+      if (!b || b.getAttribute("aria-disabled") === "true") return;
+      show[b.dataset.show] = !show[b.dataset.show];
+      try { localStorage.setItem(SHOW_KEY, JSON.stringify(show)); } catch (err) { /* not remembered */ }
+      hideTip();
+      if (state.route && !show[DC.byId.get(state.route).outcome]) state.route = null;
+      refreshSelection();
+    });
     landLayer = DC.svg("g", {}); routeLayer = DC.svg("g", {}); storeLayer = DC.svg("g", {}); bubbleLayer = DC.svg("g", {});
     DC.MAP.countries.forEach((c) => landLayer.appendChild(DC.svg("path", { d: c.d, class: "land", "data-id": c.id || "" })));
     map.append(landLayer, routeLayer, storeLayer, bubbleLayer);
@@ -125,18 +145,10 @@
   }
 
   // ---------- 2D / 3D switch ----------
-  const LEGEND_2D = `
-    <li><span class="key key-dot" style="--c: var(--navy)"></span>On time or early</li>
-    <li><span class="key key-dot" style="--c: var(--late)"></span>Late share</li>
-    <li><span class="key key-dot" style="--c: var(--ink-3)"></span>No shipped orders</li>
-    <li><span class="key key-square"></span>Registered location</li>
-    <li><span class="key key-dash"></span>Late route</li>`;
-  const LEGEND_3D = `
-    <li><span class="key key-bar" style="--c: var(--navy)"></span>On time</li>
-    <li><span class="key key-bar" style="--c: var(--sky)"></span>Early</li>
-    <li><span class="key key-bar" style="--c: var(--late)"></span>Late</li>
-    <li><span class="key key-bar" style="--c: var(--ink-3)"></span>Canceled (no vehicle)</li>
-    <li><span class="key key-dash"></span>Late route</li>`;
+  const SUB_2D = "Bubble = orders per destination country, split by outcome; lines = routes from the registered location";
+  const SUB_3D = "Warehouses = registered locations; cube stacks = orders per destination, colored by outcome";
+  const KEY_2D = `<span class="key key-square"></span>Registered location`;
+  const KEY_3D = `Canceled orders have no vehicle`;
   let view = "2d";
   function paintPlay() {
     const b = $("#m3-play");
@@ -151,10 +163,12 @@
     $("#map").style.display = is3d ? "none" : "";
     $("#map3d").hidden = !is3d;
     $("#m3-caption").hidden = !is3d;
-    $("#map-legend").innerHTML = is3d ? LEGEND_3D : LEGEND_2D;
-    $("#map-sub").textContent = is3d
-      ? "Warehouses = registered locations; cube stacks = orders per destination, colored by outcome"
-      : "Bubble size = orders per destination country; red wedge = share of shipped orders that were late";
+    $("#map-key").innerHTML = is3d ? KEY_3D : KEY_2D;
+    $("#map-sub").textContent = is3d ? SUB_3D : SUB_2D;
+    $("#map-zoom").hidden = is3d;
+    $("#zoom-hint").hidden = is3d;
+    if (is3d) $("#map-empty").hidden = true;
+    renderToggles(inMarket());
     if (!is3d) { DC.map3d.destroy(); return; }
     $("#m3-loading").hidden = false;
     $("#m3-loading").textContent = "Loading 3D view…";
@@ -166,7 +180,7 @@
     }).then(() => {
       $("#m3-loading").hidden = true;
       paintPlay();
-      DC.map3d.update(inMarket(), state.country, state.route);
+      DC.map3d.update(onMap(inMarket()), state.country, state.route);
     }).catch((e) => {
       console.warn("3D view unavailable:", e);
       view = "3d"; setView("2d");
@@ -189,7 +203,7 @@
   function renderStats(m) {
     const avg = m.avgVsPlan === null ? "–" : signed(m.avgVsPlan) + " d";
     $("#stats").innerHTML =
-      DC.statCard({ title: "Shipments", subtitle: DC.IMPORT ? "Orders in imported file" : "Orders in sample", icon: "box", tone: "hero",
+      DC.statCard({ title: "Shipments", subtitle: "Orders in database", icon: "box", tone: "hero",
         big: m.orders.toLocaleString("en-US"), unit: m.orders === 1 ? "order" : "orders",
         pairs: [["Items", m.items], ["Customers", m.customers]] }) +
       DC.statCard({ title: "Delivery", subtitle: "On time or early", icon: "truck",
@@ -205,6 +219,80 @@
   }
 
   // ---------- Map ----------
+  // Zoom and pan change the SVG viewBox. Marks keep their screen size: radii and text are divided
+  // by the zoom factor k here, stroke widths use the --k variable in the CSS.
+  let vb = null;
+  const MAX_ZOOM = 8;
+  const zoomK = () => DC.MAP.width / vb.w;
+  function applyViewBox() {
+    const W = DC.MAP.width, H = DC.MAP.height;
+    vb.w = Math.min(W, Math.max(W / MAX_ZOOM, vb.w)); vb.h = (vb.w * H) / W;
+    vb.x = Math.min(W - vb.w, Math.max(0, vb.x)); vb.y = Math.min(H - vb.h, Math.max(0, vb.y));
+    const map = $("#map");
+    map.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+    map.style.setProperty("--k", zoomK());
+    map.classList.toggle("is-zoomed", zoomK() > 1.001);
+    const btn = (z) => $(`[data-zoom="${z}"]`);
+    if (btn("in")) {
+      btn("in").disabled = zoomK() >= MAX_ZOOM - 0.001;
+      btn("out").disabled = btn("reset").disabled = zoomK() <= 1.001;
+    }
+  }
+  /** Zoom by factor around a point in map units (default: the centre of the view). */
+  function zoomBy(factor, px, py) {
+    if (px === undefined) { px = vb.x + vb.w / 2; py = vb.y + vb.h / 2; }
+    const w = Math.min(DC.MAP.width, Math.max(DC.MAP.width / MAX_ZOOM, vb.w / factor)), s = w / vb.w;
+    vb = { x: px - (px - vb.x) * s, y: py - (py - vb.y) * s, w, h: vb.h * s };
+    applyViewBox();
+    hideTip();
+    renderMap(inMarket());
+  }
+  function bindZoom(map) {
+    const toMap = (e) => {
+      const r = map.getBoundingClientRect();
+      return [vb.x + ((e.clientX - r.left) / r.width) * vb.w, vb.y + ((e.clientY - r.top) / r.height) * vb.h];
+    };
+    $("#map-zoom").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-zoom]");
+      if (!b) return;
+      if (b.dataset.zoom === "in") zoomBy(1.6);
+      else if (b.dataset.zoom === "out") zoomBy(1 / 1.6);
+      else { vb = { x: 0, y: 0, w: DC.MAP.width, h: DC.MAP.height }; applyViewBox(); renderMap(inMarket()); }
+    });
+    // Ctrl/Cmd + wheel (and trackpad pinch) zooms; a plain wheel keeps scrolling the page.
+    map.addEventListener("wheel", (e) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const [px, py] = toMap(e);
+      zoomBy(Math.exp(-e.deltaY * 0.0025), px, py);
+    }, { passive: false });
+    map.addEventListener("dblclick", (e) => {
+      if (e.target.closest(".bubble, .route-hit, .store")) return;
+      const [px, py] = toMap(e);
+      zoomBy(e.shiftKey ? 1 / 1.6 : 1.6, px, py);
+    });
+    // Drag to pan when zoomed in. A drag doesn't count as a click on what's under the pointer.
+    let drag = null, dragged = false;
+    map.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || zoomK() <= 1.001) return;
+      drag = { x: e.clientX, y: e.clientY, vx: vb.x, vy: vb.y, id: e.pointerId };
+      dragged = false;
+    });
+    map.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!dragged && Math.hypot(dx, dy) < 4) return;
+      if (!dragged) { dragged = true; map.setPointerCapture(drag.id); map.classList.add("is-panning"); hideTip(); }
+      const s = vb.w / map.getBoundingClientRect().width;
+      vb.x = drag.vx - dx * s; vb.y = drag.vy - dy * s;
+      applyViewBox();
+    });
+    const end = () => { drag = null; map.classList.remove("is-panning"); };
+    map.addEventListener("pointerup", end);
+    map.addEventListener("pointercancel", end);
+    map.addEventListener("click", (e) => { if (dragged) { e.stopPropagation(); dragged = false; } }, true);
+  }
+
   function routePath(a, b, air) {
     if (!air) return `M${a[0]},${a[1]}L${b[0]},${b[1]}`;
     const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1;
@@ -214,26 +302,50 @@
     const cx = (a[0] + b[0]) / 2 + nx * h * 2, cy = (a[1] + b[1]) / 2 + ny * h * 2;
     return `M${a[0]},${a[1]}Q${cx},${cy} ${b[0]},${b[1]}`;
   }
-  function wedge(cx, cy, r, f) {
-    if (f <= 0) return "";
-    if (f >= 1) return `M${cx - r},${cy}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0`;
-    const a = f * 2 * Math.PI, x = cx + r * Math.sin(a), y = cy - r * Math.cos(a);
-    return `M${cx},${cy}L${cx},${cy - r}A${r},${r} 0 ${f > 0.5 ? 1 : 0},1 ${x},${y}Z`;
+  /** Pie slices from 12 o'clock, clockwise. parts: [{n, color}] with n > 0. */
+  function pie(cx, cy, r, parts) {
+    const total = parts.reduce((a, p) => a + p.n, 0);
+    if (parts.length === 1) return [DC.svg("circle", { cx, cy, r, style: `fill:${parts[0].color}` })];
+    let a0 = 0;
+    return parts.map((p) => {
+      const a1 = a0 + (p.n / total) * 2 * Math.PI;
+      const x0 = cx + r * Math.sin(a0), y0 = cy - r * Math.cos(a0), x1 = cx + r * Math.sin(a1), y1 = cy - r * Math.cos(a1);
+      const el = DC.svg("path", { d: `M${cx},${cy}L${x0},${y0}A${r},${r} 0 ${a1 - a0 > Math.PI ? 1 : 0},1 ${x1},${y1}Z`, style: `fill:${p.color}` });
+      a0 = a1;
+      return el;
+    });
+  }
+
+  const SHOW_LABEL = { ontime: "On time", early: "Early", late: "Late", canceled: "Canceled" };
+  function renderToggles(marketList) {
+    const count = (k) => marketList.filter((o) => o.outcome === k).length;
+    const chip = (key, swatch, label, n, disabled) =>
+      `<button type="button" class="map-toggle" data-show="${key}" aria-pressed="${show[key]}"${disabled ? ' aria-disabled="true" title="Turn on Late to see late routes"' : ""}>
+        ${swatch}<span>${label}</span>${n === null ? "" : `<b>${n}</b>`}</button>`;
+    $("#map-toggles").innerHTML =
+      OUTCOMES.map((k) => chip(k, `<span class="key key-dot" style="--c:${OUTCOME[k].color}"></span>`, SHOW_LABEL[k], count(k))).join("") +
+      `<span class="map-toggles-sep" aria-hidden="true"></span>` +
+      chip("lateRoute", `<span class="key key-dash"></span>`, "Late route", view === "3d" ? null : count("late"), !show.late || view === "3d");
   }
 
   function renderMap(marketList) {
+    const k = zoomK();
+    const visible = onMap(marketList);
+    renderToggles(marketList);
+    $("#map-empty").hidden = view === "3d" || visible.length > 0;
     const hit = new Set(marketList.map((o) => o.iso));
     $$(".land", landLayer).forEach((p) => p.classList.toggle("has-orders", hit.has(p.dataset.id)));
 
     routeLayer.replaceChildren();
-    const routed = marketList.filter((o) => o.destXY && o.originXY);
-    // Selected route last, so it draws on top of the others.
-    routed.sort((x, y) => (x.id === state.route) - (y.id === state.route)).forEach((o) => {
+    const routed = visible.filter((o) => o.destXY && o.originXY);
+    // Late routes over the others, the selected route on top.
+    const rank = (o) => (o.id === state.route ? 2 : o.late && show.lateRoute ? 1 : 0);
+    routed.sort((x, y) => rank(x) - rank(y)).forEach((o) => {
       const d = routePath(o.originXY, o.destXY, o.transport === "air");
       const isSel = state.route === o.id;
       const dim = state.route ? !isSel : state.country && o.country !== state.country;
       const path = DC.svg("path", {
-        d, class: "route" + (o.late ? " is-late" : "") + (dim ? " is-dim" : "") + (isSel ? " is-selected" : ""),
+        d, class: "route out-" + o.outcome + (o.late && show.lateRoute ? " is-late" : "") + (dim ? " is-dim" : "") + (isSel ? " is-selected" : ""),
         style: `stroke:${OUTCOME[o.outcome].color}`, "data-route": o.id,
       });
       const hitPath = DC.svg("path", { d, class: "route-hit" });
@@ -243,51 +355,51 @@
       hitPath.addEventListener("click", () => selectRoute(o.id));
       routeLayer.append(path, hitPath);
       if (isSel) {
-        routeLayer.appendChild(DC.svg("circle", { cx: o.destXY[0], cy: o.destXY[1], r: 5, class: "route-end", style: `stroke:${OUTCOME[o.outcome].color}` }));
+        routeLayer.appendChild(DC.svg("circle", { cx: o.destXY[0], cy: o.destXY[1], r: 5 / k, class: "route-end", style: `stroke:${OUTCOME[o.outcome].color}` }));
       }
     });
 
     storeLayer.replaceChildren();
     const storeCounts = new Map();
-    marketList.forEach((o) => storeCounts.set(o.origin, (storeCounts.get(o.origin) || 0) + 1));
+    visible.forEach((o) => storeCounts.set(o.origin, (storeCounts.get(o.origin) || 0) + 1));
     storeCounts.forEach((n, name) => {
       const s = DC.stores.get(name);
       if (!s.xy) return; // no valid coordinates for this location
-      const r = DC.svg("rect", { x: s.xy[0] - 3.5, y: s.xy[1] - 3.5, width: 7, height: 7, rx: 1.5, class: "store" });
-      bindTip(r, () => `<strong>${esc(name)}</strong><div class="tt-row"><span>Registered location (store, per data dictionary)</span></div>${ttRow("Orders in view", n)}`);
+      const size = 7 / k;
+      const r = DC.svg("rect", { x: s.xy[0] - size / 2, y: s.xy[1] - size / 2, width: size, height: size, rx: 1.5 / k, class: "store" });
+      bindTip(r, () => `<strong>${esc(name)}</strong><div class="tt-row"><span>Registered location (store, per data dictionary)</span></div>${ttRow("Orders on the map", n)}`);
       storeLayer.appendChild(r);
     });
 
     bubbleLayer.replaceChildren();
     const byCountry = new Map();
-    marketList.forEach((o) => {
+    visible.forEach((o) => {
       if (!o.destXY) return;
       if (!byCountry.has(o.country)) byCountry.set(o.country, { country: o.country, xy: o.destXY, list: [] });
       byCountry.get(o.country).list.push(o);
     });
     [...byCountry.values()].sort((a, b) => b.list.length - a.list.length).forEach((g) => {
       const m = metrics(g.list);
-      const r = 8 * Math.sqrt(m.orders);
+      const n = {}; OUTCOMES.forEach((key) => { n[key] = g.list.filter((o) => o.outcome === key).length; });
+      const r = (9 + 5 * Math.sqrt(m.orders - 1)) / k;
       const [cx, cy] = g.xy;
       const selected = state.country === g.country;
+      const parts = ["late", "early", "ontime", "canceled"].filter((key) => n[key]).map((key) => ({ n: n[key], color: OUTCOME[key].color }));
+      const summary = OUTCOMES.filter((key) => n[key]).map((key) => `${n[key]} ${SHOW_LABEL[key].toLowerCase()}`).join(", ");
       const el = DC.svg("g", {
         class: "bubble" + (selected ? " is-selected" : "") + (state.country && !selected ? " is-dim" : ""),
         tabindex: 0, role: "button", "aria-pressed": selected ? "true" : "false",
-        "aria-label": `${g.country}: ${plural(m.orders, "order")}, ${m.late} of ${m.shipped} shipped late, net sales ${money(m.sales)}. Press Enter to filter.`,
+        "aria-label": `${g.country}: ${plural(m.orders, "order")} (${summary}), net sales ${money(m.sales)}. Press Enter to filter.`,
       });
-      el.appendChild(DC.svg("circle", { cx, cy, r, style: `fill:${m.shipped ? OUTCOME.ontime.color : OUTCOME.canceled.color}` }));
-      if (m.shipped) {
-        const w = wedge(cx, cy, r, m.late / m.shipped);
-        if (w) el.appendChild(DC.svg("path", { d: w, style: `fill:${OUTCOME.late.color}` }));
-      }
-      el.appendChild(DC.svg("circle", { cx, cy, r: r + 1, class: "ring" }));
-      el.appendChild(DC.svg("circle", { cx, cy, r: Math.max(r + 4, 12), fill: "transparent" })); // larger hit area
-      bindTip(el, () => {
-        const canceled = m.orders - m.shipped;
-        return `<strong>${esc(g.country)}</strong>` + ttRow("Orders", m.orders) +
-          (m.shipped ? ttRow("Late", `${m.late} of ${m.shipped} shipped`) : ttRow("Shipped", "none")) +
-          (canceled ? ttRow("Canceled", canceled) : "") + ttRow("Net sales", money(m.sales));
-      });
+      pie(cx, cy, r, parts).forEach((s) => el.appendChild(s));
+      el.appendChild(DC.svg("circle", { cx, cy, r, class: "ring" }));
+      const label = DC.svg("text", { x: cx, y: cy, class: "bubble-n", "font-size": 11.5 / k, dy: "0.35em" });
+      label.textContent = m.orders;
+      el.appendChild(label);
+      el.appendChild(DC.svg("circle", { cx, cy, r: Math.max(r + 4 / k, 12 / k), fill: "transparent" })); // larger hit area
+      bindTip(el, () => `<strong>${esc(g.country)}</strong>` + ttRow("Orders on the map", m.orders) +
+        OUTCOMES.filter((key) => n[key]).map((key) => ttRow(`<span class="tt-swatch" style="background:${OUTCOME[key].color}"></span>${SHOW_LABEL[key]}`, n[key])).join("") +
+        ttRow("Net sales", money(m.sales)));
       const toggle = () => { selectCountry(g.country); focusBubble(g.country); };
       el.addEventListener("click", toggle);
       el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
@@ -324,7 +436,7 @@
   function refreshSelection() {
     const marketList = inMarket();
     renderMap(marketList);
-    if (view === "3d" && DC.map3d.active) DC.map3d.update(marketList, state.country, state.route);
+    if (view === "3d" && DC.map3d.active) DC.map3d.update(onMap(marketList), state.country, state.route);
     renderRouteCard();
     markListSelection(true);
   }
@@ -534,9 +646,9 @@
     const marketList = inMarket(), list = inScope();
     renderHeader(list);
     renderStats(metrics(list));
-    if (state.route && !list.some((o) => o.id === state.route)) state.route = null;
+    if (state.route && !onMap(list).some((o) => o.id === state.route)) state.route = null;
     renderMap(marketList);
-    if (view === "3d" && DC.map3d.active) DC.map3d.update(marketList, state.country, state.route);
+    if (view === "3d" && DC.map3d.active) DC.map3d.update(onMap(marketList), state.country, state.route);
     renderRouteCard();
     renderList(list);
     renderQuarterChart(list);

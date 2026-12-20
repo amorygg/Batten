@@ -53,7 +53,7 @@
     const sales = sum("sales"), profit = sum("profit"), gross = sum("gross"), discount = sum("discount"), units = sum("units");
     const loss = P.filter((p) => p.profit < 0).length;
     $("#product-stats").innerHTML =
-      DC.statCard({ title: "Catalogue", subtitle: "Products sold in the sample", icon: "box", tone: "hero",
+      DC.statCard({ title: "Catalogue", subtitle: "Products with sales", icon: "box", tone: "hero",
         big: P.length, unit: "products",
         pairs: [["Categories", new Set(P.map((p) => p.category)).size], ["Departments", new Set(P.map((p) => p.department)).size]] }) +
       DC.statCard({ title: "Units sold", subtitle: "Quantity over all order lines", icon: "truck",

@@ -1,5 +1,5 @@
 /* Shared data, helpers and the decision store.
-   Data: window.DATACO_ORDERS (tools/build_data.py), window.WORLD_MAP (tools/map/build_map.mjs).
+   Data: window.DATACO_ORDERS (tools/build_data.py, joined from the 3NF tables), window.WORLD_MAP (tools/map/build_map.mjs).
    Metric definitions follow dashboard_plan.md section 9. */
 window.DC = window.DC || {};
 (function (DC) {
@@ -31,9 +31,9 @@ window.DC = window.DC || {};
     "Senegal": ["Senegal", "686", [-14.5, 14.4]],
     "SudAfrica": ["South Africa", "710", [24.0, -29.0]],
   };
-  const CITY_EN = { "Viena": "Vienna", "Yakarta": "Jakarta", "Berlín": "Berlin", "Gómel": "Gomel" };
+  const CITY_EN = { "Viena": "Vienna", "Yakarta": "Jakarta", "Berlín": "Berlin", "Gómel": "Gomel", "Seúl": "Seoul" };
 
-  // Any other country name (e.g. from an imported file) is matched through the browser's own
+  // Any other country name is matched through the browser's own
   // Spanish and English country names, then placed at the centre of its largest land area.
   const norm = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]/g, "");
   const ALIASES = { // DataCo spellings that differ from the standard Spanish names
@@ -103,12 +103,15 @@ window.DC = window.DC || {};
   DC.fmtDate = (d) => d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear();
   DC.fmtTime = (d) => String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
   DC.fmtDateTime = (d) => DC.fmtDate(d) + ", " + DC.fmtTime(d);
-  const parseDate = (s) => { // "M/D/YYYY H:MM"
-    const [date, time] = s.split(" ");
-    const [m, d, y] = date.split("/").map(Number);
-    const [h, min] = time.split(":").map(Number);
-    return new Date(y, m - 1, d, h, min);
-  };
+  // "YYYY-MM-DD HH:MM[:SS]" (3NF sheet, SQL) or "M/D/YYYY H:MM" (original DataCo export). Unreadable -> null.
+  const ISO_DATE = /^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})(?::\d{2})?$/;
+  const US_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d{2})$/;
+  const parseDate = (DC.parseDate = (s) => {
+    let m = ISO_DATE.exec(String(s).trim());
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+    m = US_DATE.exec(String(s).trim());
+    return m ? new Date(+m[3], +m[1] - 1, +m[2], +m[4], +m[5]) : null;
+  });
   DC.svg = (tag, attrs) => {
     const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
     for (const k in attrs) el.setAttribute(k, attrs[k]);
@@ -129,14 +132,9 @@ window.DC = window.DC || {};
   })();
 
   // ---------- Prepare orders ----------
-  // Data source: an imported file (Import data screen) replaces the bundled sample.
-  DC.DATA_KEY = "dataco.import.v1";
-  DC.IMPORT = null;
-  let source = window.DATACO_ORDERS;
-  try {
-    const saved = JSON.parse(localStorage.getItem(DC.DATA_KEY));
-    if (saved && Array.isArray(saved.orders) && saved.orders.length) { source = saved.orders; DC.IMPORT = saved.meta || {}; }
-  } catch (e) { /* unreadable import: fall back to the sample */ }
+  // Data: the 3NF tables joined into orders (data/orders.js, same shape the database queries return).
+  const source = window.DATACO_ORDERS;
+  try { localStorage.removeItem("dataco.import.v1"); } catch (e) { /* left over from the removed Import screen */ }
 
   DC.stores = new Map(); // "City, ST" -> {name, lat, lon, n, xy}
   DC.ORDERS = source.map((o) => {
@@ -199,7 +197,7 @@ window.DC = window.DC || {};
         });
       }
       const p = map.get(i.productId);
-      p.units += i.qty; p.lines += 1; p.sales += i.total; p.gross += i.price * i.qty;
+      p.units += i.qty; p.lines += 1; p.sales += i.total; p.gross += i.sales != null ? i.sales : i.price * i.qty; // Sales = before discount
       p.discount += i.discount; p.profit += i.profit; p.orders.add(o.id);
     }));
     return [...map.values()].map((p) => Object.assign(p, {

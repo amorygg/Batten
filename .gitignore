@@ -2,3 +2,9 @@ node_modules/
 .DS_Store
 Thumbs.db
 dashboard_plan.md
+__pycache__/
+.vercel/
+
+# Raw and working data: kept on this computer, not in git or on Vercel
+DataCo/
+normalization/

@@ -67,9 +67,8 @@
     history.replaceState(history.state, "", location.pathname.replace(/index\.html$/i, "") + location.search + location.hash);
   }
 
-  // Which data is loaded: bundled sample or an imported file.
   const src = $("#data-source");
-  if (src) src.textContent = DC.IMPORT ? `Data: ${DC.IMPORT.fileName} · ${DC.ORDERS.reduce((a, o) => a + o.items.length, 0).toLocaleString("en-US")} rows` : "Prototype · 100-row sample";
+  if (src) src.textContent = `DataCo · 3NF database · ${DC.ORDERS.length} orders`;
   const flash = sessionStorage.getItem("dataco.flash");
   if (flash) { sessionStorage.removeItem("dataco.flash"); setTimeout(() => DC.toast(flash, "good"), 50); }
 

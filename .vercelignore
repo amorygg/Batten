@@ -1,0 +1,7 @@
+# Only the website is deployed: index.html, css/, js/, data/
+DataCo/
+normalization/
+tools/
+sql/
+*.md
+.gitattributes
