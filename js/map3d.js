@@ -60,6 +60,7 @@
       this.shadowTex = this.makeShadowTexture();
 
       this.raycaster = new T.Raycaster();
+      this.raycaster.params.Line.threshold = 2.5;
       this.pointer = new T.Vector2();
       this.bindEvents();
       this.resize();
@@ -116,12 +117,17 @@
       (this.extraMats || []).forEach((m) => m.dispose());
       this.extraMats = [];
       this.perScene = []; this.vehicles = []; this.pickables = [];
+      this.focusPoint = null; this.pulse = null; this.hoverId = null;
     }
 
-    build(list, selected) {
+    // selected: country name or null. route: order id or null (its country is highlighted too).
+    build(list, selected, route) {
       const T = this.T, P = this.palette();
       this.clearScene();
-      this.list = list; this.selected = selected;
+      this.list = list; this.selected = selected; this.route = route || null;
+      const routeOrder = this.route ? list.find((o) => o.id === this.route) : null;
+      this.focusCountry = routeOrder ? routeOrder.country : selected;
+      this.lines = new Map();
       this.renderer.setClearColor(P.bg, 1);
       const root = (this.root = new T.Group());
       this.scene.add(root);
@@ -188,20 +194,37 @@
           a2.x += k * 2; b2.x += k * 2;
           curve = new T.LineCurve3(a2, b2);
         }
-        const dim = selected && o.country !== selected;
+        // Focus rules: a selected route stands out alone; a selected country keeps its routes.
+        const isSel = this.route === o.id;
+        const inFocus = this.route ? isSel : !selected || o.country === selected;
+        const base = inFocus ? (o.late ? 0.65 : 0.55) : 0.13;
         const pts = curve.getPoints(o.transport === "air" ? 64 : 2);
         const geom = new T.BufferGeometry().setFromPoints(pts);
         const color = P[o.outcome];
         const lineMat = o.late
-          ? new T.LineDashedMaterial({ color, dashSize: 4, gapSize: 3, transparent: true, opacity: dim ? 0.08 : 0.6 })
-          : new T.LineBasicMaterial({ color, transparent: true, opacity: dim ? 0.08 : 0.5 });
+          ? new T.LineDashedMaterial({ color, dashSize: 4, gapSize: 3, transparent: true, opacity: base })
+          : new T.LineBasicMaterial({ color, transparent: true, opacity: base });
         const line = new T.Line(geom, lineMat);
         if (o.late) line.computeLineDistances();
+        line.userData = { kind: "route", order: o };
         root.add(line);
+        this.pickables.push(line); // dimmed routes stay clickable, so a click switches the selection
+        this.lines.set(o.id, { mat: lineMat, base, curve });
         this.perScene.push(line);
         this.extraMats.push(lineMat);
-        if (o.outcome === "canceled" || dim) return; // canceled: grey route, no vehicle
+        if (isSel) {
+          const tube = new T.Mesh(new T.TubeGeometry(curve, o.transport === "air" ? 80 : 2, 0.9, 8, false), new T.MeshBasicMaterial({ color }));
+          tube.userData = line.userData;
+          root.add(tube); this.pickables.push(tube); this.perScene.push(tube); this.extraMats.push(tube.material);
+          this.focusPoint = curve.getPoint(0.5).setY(0);
+          const ring = new T.Mesh(new T.RingGeometry(5, 6.2, 40), new T.MeshBasicMaterial({ color, side: T.DoubleSide, transparent: true }));
+          ring.rotation.x = -Math.PI / 2; ring.position.copy(b).setY(0.1);
+          root.add(ring); this.perScene.push(ring); this.extraMats.push(ring.material);
+          this.pulse = ring;
+        }
+        if (o.outcome === "canceled" || !inFocus) return; // canceled: grey route, no vehicle
         const v = o.transport === "air" ? this.plane(color, P) : this.truck(color, P);
+        if (isSel) v.scale.multiplyScalar(1.35);
         v.userData = { kind: "vehicle", order: o };
         v.traverse((m) => { if (m.isMesh) { m.userData = v.userData; this.pickables.push(m); } });
         root.add(v);
@@ -209,6 +232,44 @@
         this.vehicles.push({ obj: v, curve, duration: Math.max(1.5, o.realDays) * 1.8, phase: seed });
       });
       this.placeVehicles(this.elapsed || 0);
+
+      // Glide the camera to what was just selected (route midpoint or country stack); back home when cleared.
+      const key = this.route ? "r" + this.route : selected ? "c" + selected : "";
+      if (key !== this.focusKey) {
+        const stackXY = selected && byCountry.get(selected) ? byCountry.get(selected).xy : null;
+        const to = this.route && this.focusPoint ? this.focusPoint.clone()
+          : stackXY ? this.pos(stackXY, 0) : this.home.clone();
+        if (this.focusKey !== undefined) this.flyTo(to);
+        else if (key) { this.camera.position.add(to.clone().sub(this.controls.target)); this.controls.target.copy(to); }
+        this.focusKey = key;
+      }
+      this.dirty = true;
+    }
+
+    flyTo(target) {
+      const from = this.controls.target.clone();
+      if (reducedMotion()) { this.camera.position.add(target.clone().sub(from)); this.controls.target.copy(target); this.dirty = true; return; }
+      this.tween = { from, to: target, start: performance.now(), dur: 650, camFrom: this.camera.position.clone() };
+    }
+    stepTween() {
+      const tw = this.tween; if (!tw) return;
+      const k = Math.min(1, (performance.now() - tw.start) / tw.dur);
+      const e = 1 - Math.pow(1 - k, 3);
+      const t = tw.from.clone().lerp(tw.to, e);
+      this.controls.target.copy(t);
+      this.camera.position.copy(tw.camFrom.clone().add(t.clone().sub(tw.from)));
+      this.dirty = true;
+      if (k >= 1) this.tween = null;
+    }
+
+    /** Highlight one route while its list row or line is hovered (null to clear). */
+    setHover(id) {
+      if (this.hoverId === id) return;
+      const prev = this.lines && this.lines.get(this.hoverId);
+      if (prev) prev.mat.opacity = prev.base;
+      this.hoverId = id;
+      const cur = this.lines && this.lines.get(id);
+      if (cur) cur.mat.opacity = 1;
       this.dirty = true;
     }
 
@@ -242,13 +303,13 @@
       const order = ["late", "canceled", "early", "ontime"]; // bottom to top
       const sorted = c.list.slice().sort((a, b) => order.indexOf(a.outcome) - order.indexOf(b.outcome)).slice(0, MAX_STACK);
       const size = 5, gap = 0.7;
-      const dim = this.selected && this.selected !== name;
+      const dim = this.focusCountry && this.focusCountry !== name;
       sorted.forEach((o, i) => {
         const col = i % 2, row = Math.floor(i / 2);
-        grp.add(this.mesh(this.geo.box, this.mat(P[o.outcome], dim ? { transparent: true, opacity: 0.3 } : {}), size, size, size,
-          (col - 0.5) * (size + gap), size / 2 + row * (size + gap), 0));
+        grp.add(this.mesh(this.geo.box, this.mat(P[o.outcome], dim ? { transparent: true, opacity: 0.35 } : {}), size, size, size,
+          sorted.length === 1 ? 0 : (col - 0.5) * (size + gap), size / 2 + row * (size + gap), 0));
       });
-      if (this.selected === name) {
+      if (this.focusCountry === name && !this.route) {
         const ring = new T.Mesh(new T.RingGeometry(8.5, 10, 40), new T.MeshBasicMaterial({ color: cssVar("--ink") || "#161A23", side: T.DoubleSide }));
         ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08;
         this.perScene.push(ring); this.extraMats.push(ring.material);
@@ -298,7 +359,9 @@
       const fovH = 2 * Math.atan(Math.tan((this.camera.fov * Math.PI) / 360) * aspect);
       const d = (this.W * 0.53) / Math.tan(fovH / 2);
       this.camera.position.set(0, d * 0.74, d * 0.66);
-      this.controls.target.set(0, 0, -6);
+      this.home = new this.T.Vector3(0, 0, -6);
+      this.controls.target.copy(this.home);
+      this.tween = null;
       this.controls.update();
       this.dirty = true;
     }
@@ -315,8 +378,12 @@
       this.raf = requestAnimationFrame(this.loop);
       if (!this.visible || document.hidden) { this.clock.getDelta(); return; }
       const dt = Math.min(this.clock.getDelta(), 0.1);
+      this.stepTween();
       const moved = this.controls.update();
-      if (this.playing) { this.elapsed = (this.elapsed || 0) + dt; this.placeVehicles(this.elapsed); }
+      if (this.playing) {
+        this.elapsed = (this.elapsed || 0) + dt; this.placeVehicles(this.elapsed);
+        if (this.pulse) { const k = (this.elapsed * 0.9) % 1; this.pulse.scale.setScalar(1 + k * 0.9); this.pulse.material.opacity = 1 - k; }
+      }
       if (this.playing || moved || this.dirty) {
         this.renderer.render(this.scene, this.camera);
         this.dirty = false;
@@ -334,8 +401,8 @@
       this.onUp = (e) => {
         if (!this.downAt || Math.hypot(e.clientX - this.downAt[0], e.clientY - this.downAt[1]) > 4) return;
         const hit = this.hitAt(e);
-        if (!hit) return;
-        if (hit.kind === "vehicle") this.hooks.onOpenOrder(hit.order.id);
+        if (!hit) { this.hooks.onClear(); return; }
+        if (hit.kind === "vehicle" || hit.kind === "route") this.hooks.onSelectRoute(hit.order.id);
         if (hit.kind === "stack") this.hooks.onSelectCountry(hit.country);
       };
       el.addEventListener("pointermove", this.onMove);
@@ -354,22 +421,30 @@
       this.pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       this.raycaster.setFromCamera(this.pointer, this.camera);
       const hits = this.raycaster.intersectObjects(this.pickables, false);
-      return hits.length ? hits[0].object.userData : null;
+      if (!hits.length) return null;
+      // Stacks first (planes land on them), then vehicles; thin route lines last. Among overlapping
+      // routes, take the line closest to the pointer rather than the first one along the ray.
+      const rank = { stack: 0, vehicle: 1, warehouse: 2, route: 3 };
+      const ray = this.raycaster.ray;
+      hits.sort((x, y) => rank[x.object.userData.kind] - rank[y.object.userData.kind] ||
+        (x.object.userData.kind === "route" ? ray.distanceToPoint(x.point) - ray.distanceToPoint(y.point) : x.distance - y.distance));
+      return hits[0].object.userData;
     }
     pick() {
       this.hoverPending = false;
       const e = this.lastEvent; if (!e) return;
       const hit = this.hitAt(e);
       this.renderer.domElement.style.cursor = hit && hit.kind !== "warehouse" ? "pointer" : "";
+      this.setHover(hit && (hit.kind === "route" || hit.kind === "vehicle") ? hit.order.id : null);
       if (!hit) { DC.hideTip(); return; }
       const { esc, money, plural, ttRow } = DC;
       let html = "";
-      if (hit.kind === "vehicle") {
+      if (hit.kind === "vehicle" || hit.kind === "route") {
         const o = hit.order;
         html = `<strong>Order #${o.id}</strong>` + ttRow("From", esc(o.origin)) + ttRow("To", `${esc(o.cityEn)}, ${esc(o.country)}`) +
           ttRow("Status", DC.OUTCOME[o.outcome].label + (o.late ? ` (+${plural(o.delay, "day")})` : "")) +
           ttRow("Days", `${o.realDays} actual, ${o.plannedDays} planned`) + ttRow("Transport", (o.transport === "air" ? "Air" : "Truck") + " (assumed)") +
-          `<div class="tt-row"><span>Click to open the order</span></div>`;
+          `<div class="tt-row"><span>${this.route === o.id ? "Selected · click again to clear" : "Click to select this route"}</span></div>`;
       } else if (hit.kind === "warehouse") {
         html = `<strong>${hit.hub.stores.length > 1 ? "Registered locations" : esc(hit.hub.stores[0][0])}</strong>` +
           hit.hub.stores.map(([n, c]) => ttRow(esc(n), plural(c, "order"))).join("") +
@@ -379,7 +454,7 @@
         html = `<strong>${esc(hit.country)}</strong>` + ttRow("Orders", m.orders) +
           (m.shipped ? ttRow("Late", `${m.late} of ${m.shipped} shipped`) : ttRow("Shipped", "none")) + ttRow("Net sales", money(m.sales)) +
           (hit.list.length > MAX_STACK ? `<div class="tt-row"><span>Stack shows the first ${MAX_STACK}</span></div>` : "") +
-          `<div class="tt-row"><span>Click to filter by this country</span></div>`;
+          `<div class="tt-row"><span>${this.selected === hit.country && !this.route ? "Filtered · click again to clear" : "Click to filter by this country"}</span></div>`;
       }
       DC.showTip(html, e, this.renderer.domElement);
     }
@@ -417,7 +492,8 @@
         return instance;
       });
     },
-    update(list, selected) { if (instance) instance.build(list, selected); },
+    update(list, selected, route) { if (instance) instance.build(list, selected, route); },
+    hover(id) { if (instance) instance.setHover(id); },
     resetView() { if (instance) instance.resetView(); },
     setPlaying(on) { if (instance) instance.setPlaying(on); },
     isPlaying() { return instance ? instance.playing : false; },
@@ -434,6 +510,12 @@
           const v = i.pos(xy, y).project(i.camera);
           return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height];
         },
+        routeScreen(id, t = 0.5) {
+          const l = i.lines.get(id); if (!l) return null;
+          const v = l.curve.getPoint(t).project(i.camera);
+          return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height];
+        },
+        route: i.route, focus: i.focusCountry, tweening: !!i.tween,
       };
     },
   };

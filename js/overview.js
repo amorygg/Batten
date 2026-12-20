@@ -17,7 +17,7 @@
   })();
   const quarterKey = (d) => d.getFullYear() + "-" + Math.floor(d.getMonth() / 3);
 
-  const state = { market: "all", country: null, tab: "all", tables: {} };
+  const state = { market: "all", country: null, route: null, tab: "all", tables: {} };
   const inMarket = () => DC.ORDERS.filter((o) => state.market === "all" || o.market === state.market);
   const inScope = () => inMarket().filter((o) => !state.country || o.country === state.country);
 
@@ -71,10 +71,11 @@
                 <button type="button" class="btn" id="m3-play"></button>
                 <button type="button" class="btn" id="m3-reset">Reset view</button>
               </div>
-              <p class="map3d-hint">Drag to rotate · scroll to zoom · right-drag to pan · click a vehicle or a stack</p>
+              <p class="map3d-hint">Drag to rotate · scroll to zoom · right-drag to pan · click a route, vehicle or stack · Esc clears</p>
               <p class="map3d-loading" id="m3-loading">Loading 3D view…</p>
             </div>
           </div>
+          <div class="route-card" id="route-card" role="region" aria-label="Selected route" aria-live="polite" hidden></div>
           <p class="caption">Origin = registered location (the store, per the data dictionary). Air or truck is <em>assumed</em> from the route: the dataset has no transport column. Destinations are placed at the country centre.<span id="m3-caption" hidden> In 3D, each cube is one order and vehicles move faster or slower with the actual shipping days.</span></p>
         </div>
         <div class="list-panel">
@@ -103,9 +104,11 @@
       value: state.market,
       options: [{ value: "all", label: "All markets", meta: DC.ORDERS.length }].concat(
         markets.map((m) => ({ value: m, label: m, meta: DC.ORDERS.filter((o) => o.market === m).length }))),
-      onChange: (v) => { state.market = v; state.country = null; render(); },
+      onChange: (v) => { state.market = v; state.country = null; state.route = null; render(); },
     });
-    $("#country-chip").addEventListener("click", () => { state.country = null; render(); marketDropdown.focus(); });
+    $("#country-chip").addEventListener("click", () => { state.country = null; state.route = null; render(); marketDropdown.focus(); });
+    // Clicking empty map space clears the selection (route first, then country).
+    $("#map").addEventListener("click", (e) => { if (!e.target.closest(".bubble, .route-hit, .store")) clearSelection(); });
 
     const map = $("#map");
     map.setAttribute("viewBox", `0 0 ${DC.MAP.width} ${DC.MAP.height}`);
@@ -157,11 +160,13 @@
     $("#m3-loading").textContent = "Loading 3D view…";
     DC.map3d.mount($("#map3d"), {
       onOpenOrder: (id) => DC.openDrawer(id, $(".seg [data-view='3d']")),
-      onSelectCountry: (country) => { state.country = state.country === country ? null : country; render(); },
+      onSelectCountry: selectCountry,
+      onSelectRoute: selectRoute,
+      onClear: clearSelection,
     }).then(() => {
       $("#m3-loading").hidden = true;
       paintPlay();
-      DC.map3d.update(inMarket(), state.country);
+      DC.map3d.update(inMarket(), state.country, state.route);
     }).catch((e) => {
       console.warn("3D view unavailable:", e);
       view = "3d"; setView("2d");
@@ -221,12 +226,25 @@
     $$(".land", landLayer).forEach((p) => p.classList.toggle("has-orders", hit.has(p.dataset.id)));
 
     routeLayer.replaceChildren();
-    marketList.filter((o) => o.destXY && o.originXY).forEach((o) => {
-      routeLayer.appendChild(DC.svg("path", {
-        d: routePath(o.originXY, o.destXY, o.transport === "air"),
-        class: "route" + (o.late ? " is-late" : "") + (state.country && o.country !== state.country ? " is-dim" : ""),
-        style: `stroke:${OUTCOME[o.outcome].color}`,
-      }));
+    const routed = marketList.filter((o) => o.destXY && o.originXY);
+    // Selected route last, so it draws on top of the others.
+    routed.sort((x, y) => (x.id === state.route) - (y.id === state.route)).forEach((o) => {
+      const d = routePath(o.originXY, o.destXY, o.transport === "air");
+      const isSel = state.route === o.id;
+      const dim = state.route ? !isSel : state.country && o.country !== state.country;
+      const path = DC.svg("path", {
+        d, class: "route" + (o.late ? " is-late" : "") + (dim ? " is-dim" : "") + (isSel ? " is-selected" : ""),
+        style: `stroke:${OUTCOME[o.outcome].color}`, "data-route": o.id,
+      });
+      const hitPath = DC.svg("path", { d, class: "route-hit" });
+      bindTip(hitPath, () => routeTip(o));
+      hitPath.addEventListener("mouseenter", () => path.classList.add("is-hover"));
+      hitPath.addEventListener("mouseleave", () => path.classList.remove("is-hover"));
+      hitPath.addEventListener("click", () => selectRoute(o.id));
+      routeLayer.append(path, hitPath);
+      if (isSel) {
+        routeLayer.appendChild(DC.svg("circle", { cx: o.destXY[0], cy: o.destXY[1], r: 5, class: "route-end", style: `stroke:${OUTCOME[o.outcome].color}` }));
+      }
     });
 
     storeLayer.replaceChildren();
@@ -270,7 +288,7 @@
           (m.shipped ? ttRow("Late", `${m.late} of ${m.shipped} shipped`) : ttRow("Shipped", "none")) +
           (canceled ? ttRow("Canceled", canceled) : "") + ttRow("Net sales", money(m.sales));
       });
-      const toggle = () => { state.country = selected ? null : g.country; hideTip(); render(); focusBubble(g.country); };
+      const toggle = () => { selectCountry(g.country); focusBubble(g.country); };
       el.addEventListener("click", toggle);
       el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
       el.dataset.country = g.country;
@@ -281,6 +299,72 @@
     const el = $$(".bubble", bubbleLayer).find((b) => b.dataset.country === country);
     if (el && document.activeElement !== el) el.focus({ preventScroll: true });
   }
+
+  // ---------- Selection (shared by 2D and 3D) ----------
+  // Clicking another country or route switches straight to it; clicking the same one again,
+  // empty map space or Esc clears it. No need to clear with the chip first.
+  function selectCountry(country) {
+    if (state.country === country && !state.route) state.country = null;
+    else { state.country = country; state.route = null; }
+    hideTip(); render();
+  }
+  function selectRoute(id) {
+    const o = DC.byId.get(id);
+    if (!o) return;
+    if (state.route === id) { state.route = null; refreshSelection(); return; }
+    state.route = id;
+    if (state.country && o.country !== state.country) { state.country = o.country; hideTip(); render(); return; }
+    hideTip(); refreshSelection();
+  }
+  function clearSelection() {
+    if (state.route) { state.route = null; refreshSelection(); }
+    else if (state.country) { state.country = null; render(); }
+  }
+  // Route selection doesn't change the figures: redraw only the map, card and list highlight.
+  function refreshSelection() {
+    const marketList = inMarket();
+    renderMap(marketList);
+    if (view === "3d" && DC.map3d.active) DC.map3d.update(marketList, state.country, state.route);
+    renderRouteCard();
+    markListSelection(true);
+  }
+  function routeTip(o) {
+    return `<strong>Order #${o.id}</strong>` + ttRow("From", esc(o.origin)) + ttRow("To", `${esc(o.cityEn)}, ${esc(o.country)}`) +
+      ttRow("Status", OUTCOME[o.outcome].label + (o.late ? ` (+${plural(o.delay, "day")})` : "")) +
+      `<div class="tt-row"><span>${state.route === o.id ? "Selected · click again to clear" : "Click to select this route"}</span></div>`;
+  }
+  function renderRouteCard() {
+    const card = $("#route-card");
+    const o = state.route ? DC.byId.get(state.route) : null;
+    if (!o) { card.hidden = true; card.innerHTML = ""; return; }
+    card.hidden = false;
+    const days = `${plural(o.realDays, "day")}${o.shipped ? `, planned ${o.plannedDays}` : ""}${o.shipped && o.delay > 0 ? ` (+${o.delay})` : o.shipped && o.delay < 0 ? ` (${o.delay})` : ""}`;
+    card.innerHTML = `
+      <div class="route-card-main">
+        <div class="route-card-head"><strong>Order #${o.id}</strong>${DC.statusPill(o)}${DC.reasonFlag(o)}</div>
+        <p class="route-card-path">${DC.ICON[o.transport]}<span>${esc(o.origin)} → ${esc(o.cityEn)}, ${esc(o.country)}</span></p>
+        <p class="route-card-facts">${o.transport === "air" ? "Air" : "Truck"} (assumed) · ${esc(o.mode)} · <span class="${o.late ? "is-bad" : ""}">${days}</span> · ${money(o.total)} · ${esc(o.customer)}</p>
+      </div>
+      <div class="route-card-actions">
+        <button type="button" class="btn btn-solid btn-approve" id="route-open">Open order</button>
+        <button type="button" class="icon-button route-card-close" aria-label="Clear route selection">${DC.ICON.close}</button>
+      </div>`;
+    $(".route-card-close", card).addEventListener("click", () => { state.route = null; refreshSelection(); });
+    $("#route-open", card).addEventListener("click", (e) => DC.openDrawer(o.id, e.currentTarget));
+  }
+  function markListSelection(scroll) {
+    $$("#shipment-list .ship-row").forEach((r) => {
+      const on = +r.dataset.id === state.route;
+      r.classList.toggle("is-selected", on);
+      r.setAttribute("aria-current", on ? "true" : "false");
+      if (on && scroll) r.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    });
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !document.getElementById("route-card")) return;
+    if (!$("#drawer").hidden || !$("#dialog").hidden || document.querySelector(".dropdown-list:not([hidden])")) return;
+    if (state.route || state.country) clearSelection();
+  }, true); // capture: runs before the drawer's own Esc handler closes it
 
   // ---------- Shipment list ----------
   function renderList(list) {
@@ -316,7 +400,20 @@
         <span class="ship-tags">${DC.statusPill(o)}${DC.reasonFlag(o)}</span>
         <span class="ship-right">${o.late ? `<span class="is-bad">+${o.delay} d</span><small>late</small>` : `${money(o.total)}<small>${plural(o.items.length, "item")}</small>`}</span>
       </button>`).join("");
-    $$(".ship-row", body).forEach((b) => b.addEventListener("click", () => DC.openDrawer(+b.dataset.id, b)));
+    $$(".ship-row", body).forEach((b) => {
+      const id = +b.dataset.id;
+      b.addEventListener("click", () => {
+        if (state.route !== id) { state.route = id; refreshSelection(); }
+        DC.openDrawer(id, b);
+      });
+      const hover = (on) => {
+        const p = $(`#map .route[data-route="${id}"]`); if (p) p.classList.toggle("is-hover", on);
+        if (view === "3d") DC.map3d.hover(on ? id : null);
+      };
+      b.addEventListener("mouseenter", () => hover(true));
+      b.addEventListener("mouseleave", () => hover(false));
+    });
+    markListSelection(false);
   }
 
   // ---------- Charts ----------
@@ -437,8 +534,10 @@
     const marketList = inMarket(), list = inScope();
     renderHeader(list);
     renderStats(metrics(list));
+    if (state.route && !list.some((o) => o.id === state.route)) state.route = null;
     renderMap(marketList);
-    if (view === "3d" && DC.map3d.active) DC.map3d.update(marketList, state.country);
+    if (view === "3d" && DC.map3d.active) DC.map3d.update(marketList, state.country, state.route);
+    renderRouteCard();
     renderList(list);
     renderQuarterChart(list);
     renderModeChart(list);
