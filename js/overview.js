@@ -61,6 +61,7 @@
               </div>
               <p class="subtitle" id="map-sub">${SUB_2D}</p>
             </div>
+            <button type="button" class="btn map-full-btn" id="map-full" aria-pressed="false">${FULL_ICON}<span>Full screen</span></button>
           </div>
           <div class="map-toolbar">
             <div class="map-toggles" role="group" aria-label="Show on map" id="map-toggles"></div>
@@ -85,7 +86,7 @@
             </div>
           </div>
           <div class="route-card" id="route-card" role="region" aria-label="Selected route" aria-live="polite" hidden></div>
-          <p class="caption"><span id="zoom-hint">Ctrl + scroll or the buttons to zoom, drag to move around. </span>Origin = registered location (the store, per the data dictionary). Air or truck is <em>assumed</em> from the route: the dataset has no transport column. Destinations are placed at the country centre.<span id="m3-caption" hidden> In 3D, each cube is one order and vehicles move faster or slower with the actual shipping days.</span></p>
+          <p class="caption" id="map-caption">${CAPTION_2D}</p>
         </div>
         <div class="list-panel">
           <div class="list-head">
@@ -139,6 +140,7 @@
     $$(".seg [data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
     $("#m3-reset").addEventListener("click", () => DC.map3d.resetView());
     $("#m3-play").addEventListener("click", () => { DC.map3d.setPlaying(!DC.map3d.isPlaying()); paintPlay(); });
+    $("#map-full").addEventListener("click", () => setFull(!isFull()));
     render();
     // 3D stays the choice for this tab, but phones start in 2D (plan 5.6).
     if (sessionStorage.getItem("dataco.mapView") === "3d" && window.innerWidth >= 760) setView("3d");
@@ -149,6 +151,31 @@
   const SUB_3D = "Warehouses = registered locations; cube stacks = orders per destination, colored by outcome";
   const KEY_2D = `<span class="key key-square"></span>Registered location`;
   const KEY_3D = `Canceled orders have no vehicle`;
+  const CAPTION_2D = "Ctrl + scroll to zoom. Air or truck is assumed (the data has no transport column).";
+  const CAPTION_3D = "One cube = one order. Air or truck is assumed (the data has no transport column).";
+  const FULL_ICON = `<svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-open" d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/><path class="i-close" d="M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5"/></svg>`;
+
+  // ---------- Full screen ----------
+  // The map panel covers the window (CSS class), and the browser goes full screen on the
+  // whole page so the tooltip, drawer and toasts still show above it.
+  const isFull = () => !!document.querySelector(".map-panel.is-full");
+  function setFull(on) {
+    const panel = $(".map-panel"), btn = $("#map-full");
+    if (!panel || on === isFull()) return;
+    panel.classList.toggle("is-full", on);
+    document.body.classList.toggle("map-is-full", on);
+    btn.setAttribute("aria-pressed", String(on));
+    btn.querySelector("span").textContent = on ? "Exit full screen" : "Full screen";
+    hideTip();
+    const doc = document.documentElement;
+    if (on && doc.requestFullscreen && !document.fullscreenElement) doc.requestFullscreen().catch(() => { /* window-sized only */ });
+    if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    btn.focus();
+    // Refit the 3D camera once the canvas has its new size.
+    if (DC.map3d.active) setTimeout(() => DC.map3d.resetView(), 250);
+  }
+  // Esc in browser full screen leaves it: take the map out of full screen with it.
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && isFull()) setFull(false); });
   let view = "2d";
   function paintPlay() {
     const b = $("#m3-play");
@@ -162,11 +189,10 @@
     const is3d = next === "3d";
     $("#map").style.display = is3d ? "none" : "";
     $("#map3d").hidden = !is3d;
-    $("#m3-caption").hidden = !is3d;
+    $("#map-caption").textContent = is3d ? CAPTION_3D : CAPTION_2D;
     $("#map-key").innerHTML = is3d ? KEY_3D : KEY_2D;
     $("#map-sub").textContent = is3d ? SUB_3D : SUB_2D;
     $("#map-zoom").hidden = is3d;
-    $("#zoom-hint").hidden = is3d;
     if (is3d) $("#map-empty").hidden = true;
     renderToggles(inMarket());
     if (!is3d) { DC.map3d.destroy(); return; }
@@ -188,7 +214,7 @@
       DC.toast(`The 3D view couldn't start: ${why}. Showing the 2D map.`, "bad");
     });
   }
-  function unmount() { DC.map3d.destroy(); view = "2d"; }
+  function unmount() { setFull(false); DC.map3d.destroy(); view = "2d"; }
 
   // ---------- Header & stats ----------
   function renderHeader(list) {
@@ -476,6 +502,7 @@
     if (e.key !== "Escape" || !document.getElementById("route-card")) return;
     if (!$("#drawer").hidden || !$("#dialog").hidden || document.querySelector(".dropdown-list:not([hidden])")) return;
     if (state.route || state.country) clearSelection();
+    else if (isFull()) setFull(false); // window-sized full screen (no browser full screen)
   }, true); // capture: runs before the drawer's own Esc handler closes it
 
   // ---------- Shipment list ----------

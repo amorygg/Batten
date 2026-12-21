@@ -299,6 +299,21 @@ a.nav-item[href]:hover { background: var(--canvas); }
 .map-empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-size: 13.5px; color: var(--ink-2); pointer-events: none; }
 .caption { font-size: 12.5px; color: var(--ink-2); margin-top: 12px; max-width: 760px; }
 
+/* Map full screen */
+.map-panel .panel-head { flex-wrap: nowrap; }
+.map-panel .panel-head > div { flex: 1 1 auto; min-width: 0; }
+.map-full-btn { height: 30px; padding: 0 11px; gap: 7px; font-size: 12.5px; flex: none; }
+.map-full-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.map-full-btn .i-close, .map-full-btn[aria-pressed="true"] .i-open { display: none; }
+.map-full-btn[aria-pressed="true"] .i-close { display: inline; }
+.map-panel.is-full { position: fixed; inset: 0; z-index: 29; background: var(--surface); padding: 16px 22px; overflow: hidden; }
+.map-panel.is-full .map-wrap { min-height: 0; }
+.map-panel.is-full #map { height: 100%; max-height: 100%; }
+.map-panel.is-full .map3d { min-height: 0; height: 100%; }
+.map-panel.is-full .caption { display: none; }
+.map-panel.is-full .route-card { flex: none; }
+body.map-is-full { overflow: hidden; }
+
 /* height: 0 + min-height: 100% lets the map set the row height; the list scrolls inside it */
 .list-panel { border-left: 1px solid var(--rule); display: flex; flex-direction: column; height: 0; min-height: 100%; }
 .list-head { padding: 20px 18px 12px; border-bottom: 1px solid var(--rule); }
