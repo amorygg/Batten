@@ -35,6 +35,11 @@ Served over http(s) (GitHub Pages, VS Code Live Server, `python -m http.server`)
 | `.vercelignore` | Keeps tools, SQL, notes and raw data out of the Vercel deployment |
 | `tools/map/build_map.mjs` | Regenerates `data/world-map.js` (needs `npm install` in `tools/map`) |
 
+## Map tools (2D and 3D)
+- **Color:** routes, bubbles and 3D cubes by Outcome, Market (the three largest markets, the rest as "Other"), Shipping mode (one blue ramp, darker = faster) or Profit / loss. Remembered in the browser.
+- **Timeline:** plays the orders in date order. A route appears on the order date, a dot (2D) or vehicle (3D) travels until the shipping date, then the order lands on its bubble or stack. It slows down while an order is on its way and skips empty months. Drag the slider to scrub; the ticks above it are the order dates.
+- **Full screen:** the map and the shipment list cover the screen. **Shipments** opens or closes the list; clicking an order there highlights its route (the route card has *Open order*). Esc leaves full screen. The 3D camera refits whenever the map changes size, until you move it yourself.
+
 ## 2D map
 - **Show on map:** the chips above the map turn On time, Early, Late and Canceled orders on and off (count per chip), for the routes, the destination bubbles and the store markers. **Late route** draws late routes dashed and on top; it needs Late turned on. The choice is remembered in the browser. The outcome chips also filter the 3D view.
 - **Bubbles:** one per destination country, sized by orders, split into a pie by outcome, with the order count inside. Hover for the breakdown; click to filter the page by that country.

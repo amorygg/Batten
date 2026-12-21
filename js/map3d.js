@@ -43,6 +43,7 @@
       this.controls = new OrbitControls(this.camera, this.renderer.domElement);
       Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.08, minDistance: 140, maxDistance: 1500, maxPolarAngle: 1.25, minPolarAngle: 0.12, screenSpacePanning: false });
       this.controls.addEventListener("change", () => { this.dirty = true; });
+      this.controls.addEventListener("start", () => { this.userMoved = true; });
 
       this.scene.add(new T.AmbientLight(0xffffff, 1.6));
       const sun = new T.DirectionalLight(0xffffff, 1.6);
@@ -116,15 +117,18 @@
       this.mats.clear();
       (this.extraMats || []).forEach((m) => m.dispose());
       this.extraMats = [];
-      this.perScene = []; this.vehicles = []; this.pickables = [];
+      this.perScene = []; this.vehicles = []; this.pickables = []; this.cubeOf = new Map();
       this.focusPoint = null; this.pulse = null; this.hoverId = null;
     }
 
     // selected: country name or null. route: order id or null (its country is highlighted too).
-    build(list, selected, route) {
+    // opts.timeline: vehicles and cubes follow setTime() instead of looping.
+    build(list, selected, route, opts = {}) {
       const T = this.T, P = this.palette();
       this.clearScene();
       this.list = list; this.selected = selected; this.route = route || null;
+      this.timeline = !!opts.timeline;
+      this.colorOf = this.hooks.colorOf || ((o) => P[o.outcome]);
       const routeOrder = this.route ? list.find((o) => o.id === this.route) : null;
       this.focusCountry = routeOrder ? routeOrder.country : selected;
       this.lines = new Map();
@@ -200,7 +204,7 @@
         const base = inFocus ? (o.late ? 0.65 : 0.55) : 0.13;
         const pts = curve.getPoints(o.transport === "air" ? 64 : 2);
         const geom = new T.BufferGeometry().setFromPoints(pts);
-        const color = P[o.outcome];
+        const color = this.colorOf(o);
         const lineMat = o.late
           ? new T.LineDashedMaterial({ color, dashSize: 4, gapSize: 3, transparent: true, opacity: base })
           : new T.LineBasicMaterial({ color, transparent: true, opacity: base });
@@ -209,13 +213,15 @@
         line.userData = { kind: "route", order: o };
         root.add(line);
         this.pickables.push(line); // dimmed routes stay clickable, so a click switches the selection
-        this.lines.set(o.id, { mat: lineMat, base, curve });
+        const rec = { mat: lineMat, base, curve, line, o };
+        this.lines.set(o.id, rec);
         this.perScene.push(line);
         this.extraMats.push(lineMat);
         if (isSel) {
           const tube = new T.Mesh(new T.TubeGeometry(curve, o.transport === "air" ? 80 : 2, 0.9, 8, false), new T.MeshBasicMaterial({ color }));
           tube.userData = line.userData;
           root.add(tube); this.pickables.push(tube); this.perScene.push(tube); this.extraMats.push(tube.material);
+          rec.tube = tube;
           this.focusPoint = curve.getPoint(0.5).setY(0);
           const ring = new T.Mesh(new T.RingGeometry(5, 6.2, 40), new T.MeshBasicMaterial({ color, side: T.DoubleSide, transparent: true }));
           ring.rotation.x = -Math.PI / 2; ring.position.copy(b).setY(0.1);
@@ -229,7 +235,7 @@
         v.traverse((m) => { if (m.isMesh) { m.userData = v.userData; this.pickables.push(m); } });
         root.add(v);
         const seed = (o.id * 9301 + 49297) % 233280 / 233280;
-        this.vehicles.push({ obj: v, curve, duration: Math.max(1.5, o.realDays) * 1.8, phase: seed });
+        this.vehicles.push({ obj: v, curve, o, duration: Math.max(1.5, o.realDays) * 1.8, phase: seed });
       });
       this.placeVehicles(this.elapsed || 0);
 
@@ -300,14 +306,17 @@
     stack(name, c, P) {
       const T = this.T, grp = new T.Group();
       grp.position.copy(this.pos(c.xy, 0));
-      const order = ["late", "canceled", "early", "ontime"]; // bottom to top
-      const sorted = c.list.slice().sort((a, b) => order.indexOf(a.outcome) - order.indexOf(b.outcome)).slice(0, MAX_STACK);
+      // Bottom to top: by color key; on the timeline, in the order the parcels land.
+      const rank = this.hooks.rankOf || (() => 0);
+      const sorted = c.list.slice().sort(this.timeline ? (a, b) => a.shipDateObj - b.shipDateObj : (a, b) => rank(a) - rank(b)).slice(0, MAX_STACK);
       const size = 5, gap = 0.7;
       const dim = this.focusCountry && this.focusCountry !== name;
       sorted.forEach((o, i) => {
         const col = i % 2, row = Math.floor(i / 2);
-        grp.add(this.mesh(this.geo.box, this.mat(P[o.outcome], dim ? { transparent: true, opacity: 0.35 } : {}), size, size, size,
-          sorted.length === 1 ? 0 : (col - 0.5) * (size + gap), size / 2 + row * (size + gap), 0));
+        const cube = this.mesh(this.geo.box, this.mat(this.colorOf(o), dim ? { transparent: true, opacity: 0.35 } : {}), size, size, size,
+          sorted.length === 1 ? 0 : (col - 0.5) * (size + gap), size / 2 + row * (size + gap), 0);
+        this.cubeOf.set(o.id, cube);
+        grp.add(cube);
       });
       if (this.focusCountry === name && !this.route) {
         const ring = new T.Mesh(new T.RingGeometry(8.5, 10, 40), new T.MeshBasicMaterial({ color: cssVar("--ink") || "#161A23", side: T.DoubleSide }));
@@ -342,7 +351,27 @@
       return g;
     }
 
+    /** Timeline: show what exists at time t (ms). Routes appear on the order date, the vehicle
+        travels until the shipping date, then the parcel lands on its stack. */
+    setTime(t) {
+      this.timeT = t;
+      const tmp = new this.T.Vector3();
+      this.lines.forEach((l) => { const on = +l.o.date <= t; l.line.visible = on; if (l.tube) l.tube.visible = on; });
+      this.vehicles.forEach((v) => {
+        const o = v.o, on = +o.date <= t && t < +o.shipDateObj;
+        v.obj.visible = on;
+        if (!on) return;
+        const u = Math.min(0.995, Math.max(0, (t - o.date) / Math.max(1, o.shipDateObj - o.date)));
+        v.obj.position.copy(v.curve.getPointAt(u));
+        v.curve.getPointAt(Math.min(u + 0.01, 1), tmp);
+        v.obj.lookAt(tmp);
+      });
+      this.cubeOf.forEach((cube, id) => { cube.visible = +DC.byId.get(id).shipDateObj <= t; });
+      this.dirty = true;
+    }
+
     placeVehicles(t) {
+      if (this.timeline) return;
       const tmp = new this.T.Vector3();
       this.vehicles.forEach((v) => {
         const u = ((t / v.duration) + v.phase) % 1;
@@ -354,12 +383,27 @@
     }
 
     // ---------- camera ----------
+    // Distance from the target at which the whole slab fits, limited by width or height,
+    // whichever runs out first (leaves room for the buttons at the top).
+    fitDistance() {
+      const T = this.T, cam = this.camera.clone(), home = new T.Vector3(0, 0, -6);
+      const hw = (this.W + 16) / 2, hh = (this.H + 16) / 2;
+      const corners = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([x, z]) => new T.Vector3(x, 0, z));
+      const fits = (d) => {
+        cam.position.copy(home).addScaledVector(this.viewDir, d);
+        cam.lookAt(home); cam.updateMatrixWorld();
+        return corners.every((c) => { const v = c.clone().project(cam); return v.z < 1 && Math.abs(v.x) <= 0.98 && Math.abs(v.y) <= 0.86; });
+      };
+      let lo = 60, hi = 6000;
+      for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (fits(mid)) hi = mid; else lo = mid; }
+      this.controls.maxDistance = Math.max(1500, hi * 1.4);
+      return hi;
+    }
     resetView() {
-      const aspect = this.camera.aspect || 2;
-      const fovH = 2 * Math.atan(Math.tan((this.camera.fov * Math.PI) / 360) * aspect);
-      const d = (this.W * 0.53) / Math.tan(fovH / 2);
-      this.camera.position.set(0, d * 0.74, d * 0.66);
+      this.viewDir = new this.T.Vector3(0, 0.74, 0.66).normalize();
       this.home = new this.T.Vector3(0, 0, -6);
+      this.camera.position.copy(this.home).addScaledVector(this.viewDir, this.fitDistance());
+      this.userMoved = false;
       this.controls.target.copy(this.home);
       this.tween = null;
       this.controls.update();
@@ -370,6 +414,8 @@
       this.renderer.setSize(w, h, false);
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
+      // Refit to the new size (full screen, list opened) unless the camera was moved by hand.
+      if (this.viewDir && !this.userMoved) this.camera.position.copy(this.controls.target).addScaledVector(this.viewDir, this.fitDistance());
       this.dirty = true;
     }
 
@@ -380,11 +426,12 @@
       const dt = Math.min(this.clock.getDelta(), 0.1);
       this.stepTween();
       const moved = this.controls.update();
-      if (this.playing) {
+      const animate = this.playing || this.timeline;
+      if (animate) {
         this.elapsed = (this.elapsed || 0) + dt; this.placeVehicles(this.elapsed);
         if (this.pulse) { const k = (this.elapsed * 0.9) % 1; this.pulse.scale.setScalar(1 + k * 0.9); this.pulse.material.opacity = 1 - k; }
       }
-      if (this.playing || moved || this.dirty) {
+      if (animate || moved || this.dirty) {
         this.renderer.render(this.scene, this.camera);
         this.dirty = false;
         if (this.hoverPending) this.pick();
@@ -413,14 +460,19 @@
       this.ro.observe(this.canvasHost);
       this.io = new IntersectionObserver((entries) => { this.visible = entries[0].isIntersecting; this.dirty = true; });
       this.io.observe(this.canvasHost);
-      this.mo = new MutationObserver(() => { if (this.list) this.build(this.list, this.selected); });
+      this.mo = new MutationObserver(() => {
+        if (!this.list) return;
+        this.build(this.list, this.selected, this.route, { timeline: this.timeline });
+        if (this.timeline && this.timeT !== undefined) this.setTime(this.timeT);
+      });
       this.mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     }
     hitAt(e) {
       const r = this.renderer.domElement.getBoundingClientRect();
       this.pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       this.raycaster.setFromCamera(this.pointer, this.camera);
-      const hits = this.raycaster.intersectObjects(this.pickables, false);
+      const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+      const hits = this.raycaster.intersectObjects(this.pickables, false).filter((h) => shown(h.object));
       if (!hits.length) return null;
       // Stacks first (planes land on them), then vehicles; thin route lines last. Among overlapping
       // routes, take the line closest to the pointer rather than the first one along the ray.
@@ -450,7 +502,7 @@
           hit.hub.stores.map(([n, c]) => ttRow(esc(n), plural(c, "order"))).join("") +
           `<div class="tt-row"><span>Store, per data dictionary</span></div>`;
       } else if (hit.kind === "stack") {
-        const m = DC.metrics(hit.list);
+        const m = DC.metrics(this.timeline ? hit.list.filter((o) => +o.shipDateObj <= this.timeT) : hit.list);
         html = `<strong>${esc(hit.country)}</strong>` + ttRow("Orders", m.orders) +
           (m.shipped ? ttRow("Late", `${m.late} of ${m.shipped} shipped`) : ttRow("Shipped", "none")) + ttRow("Net sales", money(m.sales)) +
           (hit.list.length > MAX_STACK ? `<div class="tt-row"><span>Stack shows the first ${MAX_STACK}</span></div>` : "") +
@@ -492,7 +544,8 @@
         return instance;
       });
     },
-    update(list, selected, route) { if (instance) instance.build(list, selected, route); },
+    update(list, selected, route, opts) { if (instance) instance.build(list, selected, route, opts); },
+    setTime(t) { if (instance) instance.setTime(t); },
     hover(id) { if (instance) instance.setHover(id); },
     resetView() { if (instance) instance.resetView(); },
     setPlaying(on) { if (instance) instance.setPlaying(on); },

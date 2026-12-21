@@ -25,6 +25,50 @@
   try { Object.assign(show, JSON.parse(localStorage.getItem(SHOW_KEY)) || {}); } catch (e) { /* defaults */ }
   const onMap = (list) => list.filter((o) => show[o.outcome]);
   const inMarket = () => DC.ORDERS.filter((o) => state.market === "all" || o.market === state.market);
+  const store = (key, value) => { try { localStorage.setItem(key, value); } catch (e) { /* not remembered */ } };
+
+  // ---------- Route colors ----------
+  // What the routes, bubbles and 3D cubes are colored by. Market: the three largest markets get the
+  // first three categorical slots (fixed by count over all orders, so filters never repaint them),
+  // the rest fold into "Other". Shipping mode: one blue ramp, darker = faster.
+  const COLOR_KEY = "dataco.mapColor";
+  const marketCount = new Map();
+  DC.ORDERS.forEach((o) => marketCount.set(o.market, (marketCount.get(o.market) || 0) + 1));
+  const MARKETS_BY_COUNT = [...marketCount.keys()].sort((a, b) => marketCount.get(b) - marketCount.get(a) || a.localeCompare(b));
+  const TOP_MARKETS = MARKETS_BY_COUNT.slice(0, 3), OTHER_MARKETS = MARKETS_BY_COUNT.slice(3);
+  const COLOR_BY = {
+    outcome: { label: "Outcome", keys: ["late", "early", "ontime", "canceled"], of: (o) => o.outcome,
+      name: (k) => OUTCOME[k].label, color: (k) => OUTCOME[k].color },
+    market: { label: "Market", keys: TOP_MARKETS.concat(OTHER_MARKETS.length ? ["other"] : []),
+      of: (o) => (TOP_MARKETS.includes(o.market) ? o.market : "other"),
+      name: (k) => (k === "other" ? "Other (" + OTHER_MARKETS.join(", ") + ")" : k),
+      color: (k) => (k === "other" ? "var(--ink-3)" : `var(--cat-${TOP_MARKETS.indexOf(k) + 1})`) },
+    mode: { label: "Shipping mode", keys: DC.MODES.slice(), of: (o) => o.mode,
+      name: (k) => k, color: (k) => `var(--mode-${DC.MODES.indexOf(k) + 1})` },
+    profit: { label: "Profit / loss", keys: ["profit", "loss"], of: (o) => (o.profit < 0 ? "loss" : "profit"),
+      name: (k) => (k === "loss" ? "Loss" : "Profit"), color: (k) => (k === "loss" ? "var(--late)" : "var(--navy)") },
+  };
+  let colorBy = "outcome";
+  try { const v = localStorage.getItem(COLOR_KEY); if (COLOR_BY[v]) colorBy = v; } catch (e) { /* default */ }
+  const CB = () => COLOR_BY[colorBy];
+  const colorOf = (o) => CB().color(CB().of(o));
+  const rankOf = (o) => CB().keys.indexOf(CB().of(o));
+  /** "var(--x)" -> its current value, for three.js, which can't read CSS variables. */
+  const resolveColor = (c) => {
+    const m = /^var\((--[\w-]+)\)$/.exec(c);
+    return m ? getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim() : c;
+  };
+
+  // ---------- Timeline ----------
+  // Off: the map shows every order. On: only orders placed by the cursor date; an order travels
+  // from its order date to its shipping date (the dataset's shipping days), then lands.
+  const DAY = 864e5;
+  const TL_MIN = Math.min(...DC.ORDERS.map((o) => +o.date));
+  const TL_MAX = Math.max(...DC.ORDERS.map((o) => +o.shipDateObj));
+  let tl = null; // { cursor, playing, raf, last, sig }
+  const started = (o) => !tl || +o.date <= tl.cursor;
+  const arrived = (o) => !tl || +o.shipDateObj <= tl.cursor;
+  const progress = (o) => Math.min(1, Math.max(0, (tl.cursor - o.date) / Math.max(1, o.shipDateObj - o.date)));
   const inScope = () => inMarket().filter((o) => !state.country || o.country === state.country);
 
   let marketDropdown, landLayer, routeLayer, storeLayer, bubbleLayer;
@@ -59,9 +103,14 @@
                   <button type="button" data-view="3d" aria-pressed="false">3D</button>
                 </div>
               </div>
-              <p class="subtitle" id="map-sub">${SUB_2D}</p>
+              <p class="subtitle" id="map-sub"></p>
             </div>
-            <button type="button" class="btn map-full-btn" id="map-full" aria-pressed="false">${FULL_ICON}<span>Full screen</span></button>
+            <div class="map-actions">
+              <div id="color-by"></div>
+              <button type="button" class="btn map-action" id="tl-toggle" aria-pressed="false">${TL_ICON}<span>Timeline</span></button>
+              <button type="button" class="btn map-action" id="list-toggle" aria-pressed="false" aria-controls="ship-panel" hidden>${LIST_ICON}<span>Shipments</span></button>
+              <button type="button" class="btn map-action map-full-btn" id="map-full" aria-pressed="false">${FULL_ICON}<span>Full screen</span></button>
+            </div>
           </div>
           <div class="map-toolbar">
             <div class="map-toggles" role="group" aria-label="Show on map" id="map-toggles"></div>
@@ -85,10 +134,19 @@
               <p class="map3d-loading" id="m3-loading">Loading 3D view…</p>
             </div>
           </div>
+          <div class="timeline" id="timeline" role="group" aria-label="Timeline" hidden>
+            <button type="button" class="btn tl-play" id="tl-play"></button>
+            <div class="tl-track">
+              <div class="tl-marks" id="tl-marks" aria-hidden="true"></div>
+              <input type="range" id="tl-range" min="${TL_MIN}" max="${TL_MAX}" step="${DAY}" value="${TL_MIN}" aria-label="Date on the timeline">
+            </div>
+            <div class="tl-read"><output class="tl-date" id="tl-date" for="tl-range"></output><span class="tl-count" id="tl-count"></span></div>
+            <button type="button" class="icon-button tl-close" id="tl-close" aria-label="Close timeline">${DC.ICON.close}</button>
+          </div>
           <div class="route-card" id="route-card" role="region" aria-label="Selected route" aria-live="polite" hidden></div>
           <p class="caption" id="map-caption">${CAPTION_2D}</p>
         </div>
-        <div class="list-panel">
+        <div class="list-panel" id="ship-panel">
           <div class="list-head">
             <h2>Shipments</h2>
             <p class="subtitle" id="list-scope"></p>
@@ -128,7 +186,7 @@
       const b = e.target.closest("[data-show]");
       if (!b || b.getAttribute("aria-disabled") === "true") return;
       show[b.dataset.show] = !show[b.dataset.show];
-      try { localStorage.setItem(SHOW_KEY, JSON.stringify(show)); } catch (err) { /* not remembered */ }
+      store(SHOW_KEY, JSON.stringify(show));
       hideTip();
       if (state.route && !show[DC.byId.get(state.route).outcome]) state.route = null;
       refreshSelection();
@@ -141,28 +199,47 @@
     $("#m3-reset").addEventListener("click", () => DC.map3d.resetView());
     $("#m3-play").addEventListener("click", () => { DC.map3d.setPlaying(!DC.map3d.isPlaying()); paintPlay(); });
     $("#map-full").addEventListener("click", () => setFull(!isFull()));
+    $("#list-toggle").addEventListener("click", () => setListOpen($(".map-module").classList.contains("list-closed")));
+    DC.dropdown($("#color-by"), {
+      label: "Color routes by", value: colorBy, align: "right",
+      options: Object.entries(COLOR_BY).map(([value, c]) => ({ value, label: "Color: " + c.label })),
+      onChange: (v) => { colorBy = v; store(COLOR_KEY, v); hideTip(); renderMap(inMarket()); update3d(); },
+    });
+    $("#tl-toggle").addEventListener("click", () => (tl ? closeTimeline() : openTimeline()));
+    $("#tl-close").addEventListener("click", () => { closeTimeline(); $("#tl-toggle").focus(); });
+    $("#tl-play").addEventListener("click", () => setTlPlaying(!tl.playing));
+    $("#tl-range").addEventListener("input", (e) => { setTlPlaying(false); tl.cursor = +e.target.value; tlUpdate(); });
     render();
     // 3D stays the choice for this tab, but phones start in 2D (plan 5.6).
     if (sessionStorage.getItem("dataco.mapView") === "3d" && window.innerWidth >= 760) setView("3d");
   }
 
   // ---------- 2D / 3D switch ----------
-  const SUB_2D = "Bubble = orders per destination country, split by outcome; lines = routes from the registered location";
-  const SUB_3D = "Warehouses = registered locations; cube stacks = orders per destination, colored by outcome";
+  const SUB_2D = (by) => `Bubble = orders per destination country, split by ${by}; lines = routes from the registered location`;
+  const SUB_3D = (by) => `Warehouses = registered locations; cube stacks = orders per destination, colored by ${by}`;
   const KEY_2D = `<span class="key key-square"></span>Registered location`;
   const KEY_3D = `Canceled orders have no vehicle`;
   const CAPTION_2D = "Ctrl + scroll to zoom. Air or truck is assumed (the data has no transport column).";
   const CAPTION_3D = "One cube = one order. Air or truck is assumed (the data has no transport column).";
+  const TL_ICON = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.75"/><path d="M8 4.75V8l2.25 1.5"/></svg>`;
+  const LIST_ICON = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01"/></svg>`;
   const FULL_ICON = `<svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-open" d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/><path class="i-close" d="M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5"/></svg>`;
 
   // ---------- Full screen ----------
-  // The map panel covers the window (CSS class), and the browser goes full screen on the
-  // whole page so the tooltip, drawer and toasts still show above it.
-  const isFull = () => !!document.querySelector(".map-panel.is-full");
+  // The map module (map + shipment list) covers the window (CSS class), and the browser goes full
+  // screen on the whole page so the tooltip, drawer and toasts still show above it.
+  const isFull = () => !!document.querySelector(".map-module.is-full");
+  function setListOpen(open) {
+    $(".map-module").classList.toggle("list-closed", !open);
+    $("#list-toggle").setAttribute("aria-pressed", String(open));
+  }
   function setFull(on) {
-    const panel = $(".map-panel"), btn = $("#map-full");
+    const panel = $(".map-module"), btn = $("#map-full");
     if (!panel || on === isFull()) return;
     panel.classList.toggle("is-full", on);
+    $("#list-toggle").hidden = !on;
+    if (on) setListOpen(window.innerWidth >= 1000); // beside the map on wide screens, closed over it on narrow ones
+    else panel.classList.remove("list-closed");
     document.body.classList.toggle("map-is-full", on);
     btn.setAttribute("aria-pressed", String(on));
     btn.querySelector("span").textContent = on ? "Exit full screen" : "Full screen";
@@ -171,8 +248,6 @@
     if (on && doc.requestFullscreen && !document.fullscreenElement) doc.requestFullscreen().catch(() => { /* window-sized only */ });
     if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
     btn.focus();
-    // Refit the 3D camera once the canvas has its new size.
-    if (DC.map3d.active) setTimeout(() => DC.map3d.resetView(), 250);
   }
   // Esc in browser full screen leaves it: take the map out of full screen with it.
   document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && isFull()) setFull(false); });
@@ -190,11 +265,11 @@
     $("#map").style.display = is3d ? "none" : "";
     $("#map3d").hidden = !is3d;
     $("#map-caption").textContent = is3d ? CAPTION_3D : CAPTION_2D;
-    $("#map-key").innerHTML = is3d ? KEY_3D : KEY_2D;
-    $("#map-sub").textContent = is3d ? SUB_3D : SUB_2D;
     $("#map-zoom").hidden = is3d;
     if (is3d) $("#map-empty").hidden = true;
     renderToggles(inMarket());
+    renderKey(inMarket());
+    $("#m3-play").hidden = !!tl;
     if (!is3d) { DC.map3d.destroy(); return; }
     $("#m3-loading").hidden = false;
     $("#m3-loading").textContent = "Loading 3D view…";
@@ -203,10 +278,12 @@
       onSelectCountry: selectCountry,
       onSelectRoute: selectRoute,
       onClear: clearSelection,
+      colorOf: (o) => resolveColor(colorOf(o)),
+      rankOf,
     }).then(() => {
       $("#m3-loading").hidden = true;
       paintPlay();
-      DC.map3d.update(onMap(inMarket()), state.country, state.route);
+      update3d();
     }).catch((e) => {
       console.warn("3D view unavailable:", e);
       view = "3d"; setView("2d");
@@ -214,7 +291,93 @@
       DC.toast(`The 3D view couldn't start: ${why}. Showing the 2D map.`, "bad");
     });
   }
-  function unmount() { setFull(false); DC.map3d.destroy(); view = "2d"; }
+  function unmount() { stopTimeline(); setFull(false); DC.map3d.destroy(); view = "2d"; }
+  function update3d(marketList = inMarket()) {
+    if (view !== "3d" || !DC.map3d.active) return;
+    DC.map3d.update(onMap(marketList), state.country, state.route, { timeline: !!tl });
+    if (tl) DC.map3d.setTime(tl.cursor);
+  }
+
+  // ---------- Timeline ----------
+  function openTimeline() {
+    tl = { cursor: TL_MIN, playing: false, raf: 0, last: 0, sig: "" };
+    $("#timeline").hidden = false;
+    $("#tl-toggle").setAttribute("aria-pressed", "true");
+    $("#m3-play").hidden = true;
+    renderMap(inMarket());
+    update3d();
+    tlUpdate(true);
+    setTlPlaying(true);
+  }
+  function stopTimeline() { if (tl) cancelAnimationFrame(tl.raf); tl = null; }
+  function closeTimeline() {
+    if (!tl) return;
+    stopTimeline();
+    $("#timeline").hidden = true;
+    $("#tl-toggle").setAttribute("aria-pressed", "false");
+    $("#m3-play").hidden = false;
+    hideTip();
+    renderMap(inMarket());
+    update3d();
+  }
+  function setTlPlaying(on) {
+    if (!tl) return;
+    cancelAnimationFrame(tl.raf);
+    if (on && tl.cursor >= TL_MAX) { tl.cursor = TL_MIN; tl.sig = ""; }
+    tl.playing = on;
+    tl.last = 0;
+    if (on) tl.raf = requestAnimationFrame(tlTick);
+    paintTimeline();
+  }
+  // Plays 3 days a second while an order is on its way; empty stretches go by at 120 days a
+  // second and stop at the next order date, so every shipment gets its moment.
+  function tlTick(now) {
+    if (!tl || !tl.playing) return;
+    const dt = tl.last ? Math.min(0.1, (now - tl.last) / 1000) : 0;
+    tl.last = now;
+    const list = onMap(inMarket());
+    const moving = list.some((o) => started(o) && !arrived(o));
+    let next = tl.cursor + (moving ? 3 : 120) * DAY * dt;
+    if (!moving) {
+      const upcoming = list.filter((o) => +o.date > tl.cursor).map((o) => +o.date);
+      if (upcoming.length) next = Math.min(next, Math.min(...upcoming));
+    }
+    tl.cursor = Math.min(next, TL_MAX);
+    if (tl.cursor >= TL_MAX) tl.playing = false;
+    tlUpdate();
+    if (tl.playing) tl.raf = requestAnimationFrame(tlTick);
+  }
+  /** Redraws the 2D map only when an order starts or lands; in between it just moves the dots. */
+  function tlUpdate(force) {
+    if (!tl) return;
+    const list = onMap(inMarket());
+    const sig = list.filter(started).length + "|" + list.filter(arrived).length;
+    if (force || sig !== tl.sig) { tl.sig = sig; renderMap(inMarket()); } else placeTransit();
+    if (view === "3d" && DC.map3d.active) DC.map3d.setTime(tl.cursor);
+    paintTimeline();
+  }
+  function paintTimeline() {
+    if (!tl) return;
+    const list = onMap(inMarket());
+    const placed = list.filter(started).length, moving = list.filter((o) => started(o) && !arrived(o)).length;
+    $("#tl-range").value = tl.cursor;
+    $("#tl-range").setAttribute("aria-valuetext", DC.fmtDate(new Date(tl.cursor)));
+    $("#tl-date").textContent = DC.fmtDate(new Date(tl.cursor));
+    $("#tl-count").textContent = `${placed} of ${plural(list.length, "order")} placed` + (moving ? ` · ${moving} on the way` : "");
+    $("#tl-play").textContent = tl.playing ? "Pause" : tl.cursor >= TL_MAX ? "Replay" : "Play";
+  }
+  function renderTlMarks(list) {
+    $("#tl-marks").innerHTML = list.map((o) =>
+      `<span class="tl-mark" style="left:${((o.date - TL_MIN) / (TL_MAX - TL_MIN)) * 100}%; --c:${colorOf(o)}"></span>`).join("");
+  }
+  function placeTransit() {
+    $$("#map .transit-dot").forEach((dot) => {
+      const o = DC.byId.get(+dot.dataset.route), path = $(`#map .route[data-route="${o.id}"]`);
+      if (!path) return;
+      const pt = path.getPointAtLength(progress(o) * path.getTotalLength());
+      dot.setAttribute("cx", pt.x); dot.setAttribute("cy", pt.y);
+    });
+  }
 
   // ---------- Header & stats ----------
   function renderHeader(list) {
@@ -349,15 +512,29 @@
       `<button type="button" class="map-toggle" data-show="${key}" aria-pressed="${show[key]}"${disabled ? ' aria-disabled="true" title="Turn on Late to see late routes"' : ""}>
         ${swatch}<span>${label}</span>${n === null ? "" : `<b>${n}</b>`}</button>`;
     $("#map-toggles").innerHTML =
-      OUTCOMES.map((k) => chip(k, `<span class="key key-dot" style="--c:${OUTCOME[k].color}"></span>`, SHOW_LABEL[k], count(k))).join("") +
+      OUTCOMES.map((k) => chip(k, colorBy === "outcome" ? `<span class="key key-dot" style="--c:${OUTCOME[k].color}"></span>` : "", SHOW_LABEL[k], count(k))).join("") +
       `<span class="map-toggles-sep" aria-hidden="true"></span>` +
       chip("lateRoute", `<span class="key key-dash"></span>`, "Late route", view === "3d" ? null : count("late"), !show.late || view === "3d");
   }
 
+  /** Legend: the outcome chips are the legend for Outcome; other color modes list their keys. */
+  function renderKey(marketList) {
+    const by = CB().label.toLowerCase();
+    $("#map-sub").textContent = view === "3d" ? SUB_3D(by) : SUB_2D(by);
+    const store2d = view === "3d" ? "" : `<span class="map-key-item">${KEY_2D}</span>`;
+    if (colorBy === "outcome") { $("#map-key").innerHTML = view === "3d" ? KEY_3D : KEY_2D; return; }
+    const present = new Set(onMap(marketList).map((o) => CB().of(o)));
+    $("#map-key").innerHTML = CB().keys.filter((k) => present.has(k)).map((k) =>
+      `<span class="map-key-item"><span class="key key-dot" style="--c:${CB().color(k)}"></span>${esc(CB().name(k))}</span>`).join("") + store2d;
+  }
+
   function renderMap(marketList) {
     const k = zoomK();
-    const visible = onMap(marketList);
+    const visible = onMap(marketList).filter(started);
+    const landed = visible.filter(arrived);
     renderToggles(marketList);
+    renderKey(marketList);
+    if (tl) renderTlMarks(onMap(marketList));
     $("#map-empty").hidden = view === "3d" || visible.length > 0;
     const hit = new Set(marketList.map((o) => o.iso));
     $$(".land", landLayer).forEach((p) => p.classList.toggle("has-orders", hit.has(p.dataset.id)));
@@ -372,7 +549,7 @@
       const dim = state.route ? !isSel : state.country && o.country !== state.country;
       const path = DC.svg("path", {
         d, class: "route out-" + o.outcome + (o.late && show.lateRoute ? " is-late" : "") + (dim ? " is-dim" : "") + (isSel ? " is-selected" : ""),
-        style: `stroke:${OUTCOME[o.outcome].color}`, "data-route": o.id,
+        style: `stroke:${colorOf(o)}`, "data-route": o.id,
       });
       const hitPath = DC.svg("path", { d, class: "route-hit" });
       bindTip(hitPath, () => routeTip(o));
@@ -381,9 +558,14 @@
       hitPath.addEventListener("click", () => selectRoute(o.id));
       routeLayer.append(path, hitPath);
       if (isSel) {
-        routeLayer.appendChild(DC.svg("circle", { cx: o.destXY[0], cy: o.destXY[1], r: 5 / k, class: "route-end", style: `stroke:${OUTCOME[o.outcome].color}` }));
+        routeLayer.appendChild(DC.svg("circle", { cx: o.destXY[0], cy: o.destXY[1], r: 5 / k, class: "route-end", style: `stroke:${colorOf(o)}` }));
       }
     });
+    // Timeline: a dot travels each route while the order is on its way.
+    routed.filter((o) => !arrived(o)).forEach((o) => {
+      routeLayer.appendChild(DC.svg("circle", { r: 4.5 / k, class: "transit-dot", "data-route": o.id, style: `fill:${colorOf(o)}` }));
+    });
+    if (tl) placeTransit();
 
     storeLayer.replaceChildren();
     const storeCounts = new Map();
@@ -399,19 +581,20 @@
 
     bubbleLayer.replaceChildren();
     const byCountry = new Map();
-    visible.forEach((o) => {
+    landed.forEach((o) => {
       if (!o.destXY) return;
       if (!byCountry.has(o.country)) byCountry.set(o.country, { country: o.country, xy: o.destXY, list: [] });
       byCountry.get(o.country).list.push(o);
     });
     [...byCountry.values()].sort((a, b) => b.list.length - a.list.length).forEach((g) => {
       const m = metrics(g.list);
-      const n = {}; OUTCOMES.forEach((key) => { n[key] = g.list.filter((o) => o.outcome === key).length; });
+      const cb = CB(), n = {};
+      cb.keys.forEach((key) => { n[key] = g.list.filter((o) => cb.of(o) === key).length; });
       const r = (9 + 5 * Math.sqrt(m.orders - 1)) / k;
       const [cx, cy] = g.xy;
       const selected = state.country === g.country;
-      const parts = ["late", "early", "ontime", "canceled"].filter((key) => n[key]).map((key) => ({ n: n[key], color: OUTCOME[key].color }));
-      const summary = OUTCOMES.filter((key) => n[key]).map((key) => `${n[key]} ${SHOW_LABEL[key].toLowerCase()}`).join(", ");
+      const parts = cb.keys.filter((key) => n[key]).map((key) => ({ n: n[key], color: cb.color(key) }));
+      const summary = cb.keys.filter((key) => n[key]).map((key) => `${n[key]} ${cb.name(key)}`).join(", ");
       const el = DC.svg("g", {
         class: "bubble" + (selected ? " is-selected" : "") + (state.country && !selected ? " is-dim" : ""),
         tabindex: 0, role: "button", "aria-pressed": selected ? "true" : "false",
@@ -424,7 +607,7 @@
       el.appendChild(label);
       el.appendChild(DC.svg("circle", { cx, cy, r: Math.max(r + 4 / k, 12 / k), fill: "transparent" })); // larger hit area
       bindTip(el, () => `<strong>${esc(g.country)}</strong>` + ttRow("Orders on the map", m.orders) +
-        OUTCOMES.filter((key) => n[key]).map((key) => ttRow(`<span class="tt-swatch" style="background:${OUTCOME[key].color}"></span>${SHOW_LABEL[key]}`, n[key])).join("") +
+        cb.keys.filter((key) => n[key]).map((key) => ttRow(`<span class="tt-swatch" style="background:${cb.color(key)}"></span>${esc(cb.name(key))}`, n[key])).join("") +
         ttRow("Net sales", money(m.sales)));
       const toggle = () => { selectCountry(g.country); focusBubble(g.country); };
       el.addEventListener("click", toggle);
@@ -462,13 +645,16 @@
   function refreshSelection() {
     const marketList = inMarket();
     renderMap(marketList);
-    if (view === "3d" && DC.map3d.active) DC.map3d.update(onMap(marketList), state.country, state.route);
+    update3d(marketList);
     renderRouteCard();
     markListSelection(true);
+    paintTimeline();
   }
   function routeTip(o) {
     return `<strong>Order #${o.id}</strong>` + ttRow("From", esc(o.origin)) + ttRow("To", `${esc(o.cityEn)}, ${esc(o.country)}`) +
       ttRow("Status", OUTCOME[o.outcome].label + (o.late ? ` (+${plural(o.delay, "day")})` : "")) +
+      (colorBy === "outcome" ? "" : ttRow(CB().label, esc(CB().name(CB().of(o))))) +
+      (tl && !arrived(o) ? ttRow("On the way", `arrives ${DC.fmtDate(o.shipDateObj)}`) : "") +
       `<div class="tt-row"><span>${state.route === o.id ? "Selected · click again to clear" : "Click to select this route"}</span></div>`;
   }
   function renderRouteCard() {
@@ -542,6 +728,10 @@
     $$(".ship-row", body).forEach((b) => {
       const id = +b.dataset.id;
       b.addEventListener("click", () => {
+        const o = DC.byId.get(id);
+        // Timeline: an order not placed yet jumps the timeline to the day it lands.
+        if (tl && !started(o)) { setTlPlaying(false); tl.cursor = +o.shipDateObj; tl.sig = ""; }
+        if (isFull()) { state.route = state.route === id ? null : id; refreshSelection(); return; } // route card has "Open order"
         if (state.route !== id) { state.route = id; refreshSelection(); }
         DC.openDrawer(id, b);
       });
@@ -675,9 +865,10 @@
     renderStats(metrics(list));
     if (state.route && !onMap(list).some((o) => o.id === state.route)) state.route = null;
     renderMap(marketList);
-    if (view === "3d" && DC.map3d.active) DC.map3d.update(onMap(marketList), state.country, state.route);
+    update3d(marketList);
     renderRouteCard();
     renderList(list);
+    paintTimeline();
     renderQuarterChart(list);
     renderModeChart(list);
     renderDeptChart(list);
