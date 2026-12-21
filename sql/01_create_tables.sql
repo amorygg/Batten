@@ -1,134 +1,148 @@
--- DataCo sample: 3NF database (11 tables), from normalization/Normalization - 3NF.csv
+-- ERD DataCo Supply Chain: 3NF normalization (12 tables)
 -- MySQL 8 / MariaDB. Run this file first, then 02_insert_data.sql.
+-- For Visual Paradigm: Tools > DB > Reverse DDL... (choose MySQL).
+-- Parent tables are created before the tables that reference them.
 
 CREATE DATABASE IF NOT EXISTS dataco_3nf CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE dataco_3nf;
 
 -- Children first, so the script can be run again.
-DROP TABLE IF EXISTS order_items;
-DROP TABLE IF EXISTS orders;
-DROP TABLE IF EXISTS products;
-DROP TABLE IF EXISTS category;
-DROP TABLE IF EXISTS department;
-DROP TABLE IF EXISTS region;
-DROP TABLE IF EXISTS delivery_status;
-DROP TABLE IF EXISTS shipping_mode;
-DROP TABLE IF EXISTS customers;
-DROP TABLE IF EXISTS zipcode;
-DROP TABLE IF EXISTS state;
+DROP TABLE IF EXISTS Order_Items;
+DROP TABLE IF EXISTS Orders;
+DROP TABLE IF EXISTS Products;
+DROP TABLE IF EXISTS Category;
+DROP TABLE IF EXISTS Department;
+DROP TABLE IF EXISTS Order_Location;
+DROP TABLE IF EXISTS Region;
+DROP TABLE IF EXISTS Delivery_Status;
+DROP TABLE IF EXISTS Shipping_Mode;
+DROP TABLE IF EXISTS Customers;
+DROP TABLE IF EXISTS Zipcode;
+DROP TABLE IF EXISTS State;
 
--- Customer State -> Customer Country
-CREATE TABLE state (
-  state_code  CHAR(2)     NOT NULL,
-  country     VARCHAR(40) NOT NULL,
-  PRIMARY KEY (state_code)
+-- ===== Customer group =====
+CREATE TABLE State (
+  Customer_State    varchar(10)  NOT NULL,
+  Customer_Country  varchar(100) NULL,
+  PRIMARY KEY (Customer_State)
 );
 
--- Customer Zipcode -> Customer City, Customer State
-CREATE TABLE zipcode (
-  zipcode     CHAR(5)     NOT NULL,   -- text, keeps the leading zero of 00725
-  city        VARCHAR(60) NOT NULL,
-  state_code  CHAR(2)     NOT NULL,
-  PRIMARY KEY (zipcode),
-  FOREIGN KEY (state_code) REFERENCES state (state_code)
+CREATE TABLE Zipcode (
+  Customer_Zipcode  varchar(10)  NOT NULL,
+  Customer_City     varchar(100) NULL,
+  Customer_State    varchar(10)  NOT NULL,
+  PRIMARY KEY (Customer_Zipcode),
+  CONSTRAINT FK_Zipcode_State FOREIGN KEY (Customer_State)
+    REFERENCES State (Customer_State)
 );
 
--- Customer Id -> name, segment, street, zipcode, coordinates
-CREATE TABLE customers (
-  customer_id INT           NOT NULL,
-  first_name  VARCHAR(40)   NOT NULL,
-  last_name   VARCHAR(40)   NOT NULL,
-  segment     VARCHAR(20)   NOT NULL,
-  street      VARCHAR(100)  NOT NULL,
-  zipcode     CHAR(5)       NOT NULL,
-  latitude    DECIMAL(10,8) NOT NULL,
-  longitude   DECIMAL(11,8) NOT NULL,
-  PRIMARY KEY (customer_id),
-  FOREIGN KEY (zipcode) REFERENCES zipcode (zipcode)
+CREATE TABLE Customers (
+  Customer_ID       integer(10)    NOT NULL,
+  Customer_Fname    varchar(50)    NULL,
+  Customer_Lname    varchar(50)    NULL,
+  Customer_Segment  varchar(30)    NULL,
+  Customer_Street   varchar(150)   NULL,
+  Customer_Zipcode  varchar(10)    NOT NULL,
+  Latitude          decimal(10, 8) NULL,
+  Longitude         decimal(11, 8) NULL,
+  PRIMARY KEY (Customer_ID),
+  CONSTRAINT FK_Customers_Zipcode FOREIGN KEY (Customer_Zipcode)
+    REFERENCES Zipcode (Customer_Zipcode)
 );
 
--- Shipping Mode -> Days for shipment (scheduled)
-CREATE TABLE shipping_mode (
-  shipping_mode  VARCHAR(20) NOT NULL,
-  scheduled_days INT         NOT NULL,
-  PRIMARY KEY (shipping_mode)
+-- ===== Order detail group =====
+CREATE TABLE Shipping_Mode (
+  Shipping_Mode                varchar(30) NOT NULL,
+  Days_for_Shipment_Scheduled  integer(10) NULL,
+  PRIMARY KEY (Shipping_Mode)
 );
 
--- Delivery Status -> Late_delivery_risk
-CREATE TABLE delivery_status (
-  delivery_status    VARCHAR(20) NOT NULL,
-  late_delivery_risk TINYINT     NOT NULL CHECK (late_delivery_risk IN (0, 1)),
-  PRIMARY KEY (delivery_status)
+CREATE TABLE Delivery_Status (
+  Delivery_Status     varchar(30) NOT NULL,
+  Late_Delivery_Risk  integer(1)  NULL,
+  PRIMARY KEY (Delivery_Status)
 );
 
--- Order Region -> Market
-CREATE TABLE region (
-  order_region VARCHAR(40) NOT NULL,
-  market       VARCHAR(20) NOT NULL,
-  PRIMARY KEY (order_region)
+CREATE TABLE Region (
+  Order_Region  varchar(50) NOT NULL,
+  Market        varchar(50) NULL,
+  PRIMARY KEY (Order_Region)
 );
 
--- Department Id -> Department Name
-CREATE TABLE department (
-  department_id   INT         NOT NULL,
-  department_name VARCHAR(40) NOT NULL,
-  PRIMARY KEY (department_id)
+CREATE TABLE Order_Location (
+  Order_State    varchar(100) NOT NULL,
+  Order_Country  varchar(100) NOT NULL,
+  Order_Region   varchar(50)  NOT NULL,
+  PRIMARY KEY (Order_State, Order_Country),
+  CONSTRAINT FK_OrderLocation_Region FOREIGN KEY (Order_Region)
+    REFERENCES Region (Order_Region)
 );
 
--- Category Id -> Category Name, Department Id
-CREATE TABLE category (
-  category_id   INT         NOT NULL,
-  category_name VARCHAR(50) NOT NULL,
-  department_id INT         NOT NULL,
-  PRIMARY KEY (category_id),
-  FOREIGN KEY (department_id) REFERENCES department (department_id)
+-- ===== Transaction group =====
+CREATE TABLE Orders (
+  Order_ID                integer(10)  NOT NULL,
+  Type                    varchar(20)  NULL,
+  Order_Date              datetime     NULL,
+  Shipping_Date           datetime     NULL,
+  Days_for_Shipping_Real  integer(10)  NULL,
+  Delivery_Status         varchar(30)  NOT NULL,
+  Order_Status            varchar(30)  NULL,
+  Shipping_Mode           varchar(30)  NOT NULL,
+  Order_City              varchar(100) NULL,
+  Order_State             varchar(100) NOT NULL,
+  Order_Country           varchar(100) NOT NULL,
+  Customer_ID             integer(10)  NOT NULL,
+  PRIMARY KEY (Order_ID),
+  CONSTRAINT FK_Orders_Customers FOREIGN KEY (Customer_ID)
+    REFERENCES Customers (Customer_ID),
+  CONSTRAINT FK_Orders_ShippingMode FOREIGN KEY (Shipping_Mode)
+    REFERENCES Shipping_Mode (Shipping_Mode),
+  CONSTRAINT FK_Orders_DeliveryStatus FOREIGN KEY (Delivery_Status)
+    REFERENCES Delivery_Status (Delivery_Status),
+  CONSTRAINT FK_Orders_OrderLocation FOREIGN KEY (Order_State, Order_Country)
+    REFERENCES Order_Location (Order_State, Order_Country)
 );
 
--- Product Card Id -> name, image, price, Category Id
-CREATE TABLE products (
-  product_card_id INT           NOT NULL,
-  product_name    VARCHAR(100)  NOT NULL,
-  product_image   VARCHAR(255)  NOT NULL,
-  product_price   DECIMAL(10,2) NOT NULL,
-  category_id     INT           NOT NULL,
-  PRIMARY KEY (product_card_id),
-  FOREIGN KEY (category_id) REFERENCES category (category_id)
+-- ===== Product group =====
+CREATE TABLE Department (
+  Department_ID    integer(10)  NOT NULL,
+  Department_Name  varchar(100) NULL,
+  PRIMARY KEY (Department_ID)
 );
 
--- Order Id -> order facts; scheduled days, late risk and market come from the lookups
-CREATE TABLE orders (
-  order_id               INT         NOT NULL,
-  type                   VARCHAR(10) NOT NULL,   -- payment type: DEBIT, TRANSFER, CASH, PAYMENT
-  order_date             DATETIME    NOT NULL,
-  shipping_date          DATETIME    NOT NULL,
-  days_for_shipping_real INT         NOT NULL,
-  delivery_status        VARCHAR(20) NOT NULL,
-  order_status           VARCHAR(20) NOT NULL,
-  shipping_mode          VARCHAR(20) NOT NULL,
-  order_city             VARCHAR(60) NOT NULL,
-  order_state            VARCHAR(60) NOT NULL,
-  order_country          VARCHAR(40) NOT NULL,
-  order_region           VARCHAR(40) NOT NULL,
-  customer_id            INT         NOT NULL,
-  PRIMARY KEY (order_id),
-  FOREIGN KEY (delivery_status) REFERENCES delivery_status (delivery_status),
-  FOREIGN KEY (shipping_mode)   REFERENCES shipping_mode (shipping_mode),
-  FOREIGN KEY (order_region)    REFERENCES region (order_region),
-  FOREIGN KEY (customer_id)     REFERENCES customers (customer_id)
+CREATE TABLE Category (
+  Category_ID    integer(10)  NOT NULL,
+  Category_Name  varchar(100) NULL,
+  Department_ID  integer(10)  NOT NULL,
+  PRIMARY KEY (Category_ID),
+  CONSTRAINT FK_Category_Department FOREIGN KEY (Department_ID)
+    REFERENCES Department (Department_ID)
 );
 
--- (Order Id, Product Card Id) -> one product line of an order
-CREATE TABLE order_items (
-  order_id                 INT           NOT NULL,
-  product_card_id          INT           NOT NULL,
-  benefit_per_order        DECIMAL(10,2) NOT NULL,   -- profit of this item line
-  order_item_discount      DECIMAL(10,2) NOT NULL,
-  order_item_discount_rate DECIMAL(5,2)  NOT NULL,
-  order_item_profit_ratio  DECIMAL(6,2)  NOT NULL,
-  order_item_quantity      INT           NOT NULL,
-  sales                    DECIMAL(10,2) NOT NULL,   -- before discount
-  order_item_total         DECIMAL(10,2) NOT NULL,   -- after discount (net sales)
-  PRIMARY KEY (order_id, product_card_id),
-  FOREIGN KEY (order_id)        REFERENCES orders (order_id),
-  FOREIGN KEY (product_card_id) REFERENCES products (product_card_id)
+CREATE TABLE Products (
+  Product_Card_ID  integer(10)    NOT NULL,
+  Product_Name     varchar(150)   NULL,
+  Product_Image    varchar(500)   NULL,
+  Product_Price    decimal(10, 2) NULL,
+  Category_ID      integer(10)    NOT NULL,
+  PRIMARY KEY (Product_Card_ID),
+  CONSTRAINT FK_Products_Category FOREIGN KEY (Category_ID)
+    REFERENCES Category (Category_ID)
+);
+
+-- ===== Transaction detail =====
+-- Order item total (Sales - Order_Item_Discount), discount rate and profit ratio are
+-- not stored: they are calculated from the columns below.
+CREATE TABLE Order_Items (
+  Order_ID             integer(10)    NOT NULL,
+  Product_Card_ID      integer(10)    NOT NULL,
+  Benefit_Per_Order    decimal(10, 2) NULL,
+  Order_Item_Discount  decimal(10, 2) NULL,
+  Order_Item_Quantity  integer(10)    NULL,
+  Sales                decimal(10, 2) NULL,
+  PRIMARY KEY (Order_ID, Product_Card_ID),
+  CONSTRAINT FK_OrderItems_Orders FOREIGN KEY (Order_ID)
+    REFERENCES Orders (Order_ID),
+  CONSTRAINT FK_OrderItems_Products FOREIGN KEY (Product_Card_ID)
+    REFERENCES Products (Product_Card_ID)
 );

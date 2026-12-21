@@ -104,7 +104,7 @@
       </section>
 
       <footer class="page-foot">
-        <p>Source: the DataCo 3NF database (11 tables, SQL in <code>sql/</code>): ${DC.plural(DC.ORDERS.length, "order")} with ${DC.ORDERS.reduce((a, o) => a + o.items.length, 0)} order items, joined into <code>data/orders.js</code>.</p>
+        <p>Source: the DataCo 3NF database (12 tables, SQL in <code>sql/</code>): ${DC.plural(DC.ORDERS.length, "order")} with ${DC.ORDERS.reduce((a, o) => a + o.items.length, 0)} order items, joined into <code>data/orders.js</code>.</p>
       </footer>`;
 
     const markets = [...new Set(DC.ORDERS.map((o) => o.market))].sort();

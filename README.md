@@ -1,6 +1,6 @@
 # DataCo Control Tower: dashboard prototype
 
-The overview, Shipments, Exceptions, Customers and Products screens of the DataCo Control Tower. The data comes from the group's 3NF database (11 tables, see `sql/`): 31 orders with 48 order items, joined back into orders in `data/orders.js`. Light and dark themes (switch at the bottom of the sidebar).
+The overview, Shipments, Exceptions, Customers and Products screens of the DataCo Control Tower. The data comes from the group's 3NF database (12 tables, see `sql/`): 31 orders with 48 order items, joined back into orders in `data/orders.js`. Light and dark themes (switch at the bottom of the sidebar).
 
 ## Open it
 Double-click `index.html`. It runs from the file system with no server or build step. The font loads from jsDelivr; without internet it falls back to the system font.
@@ -28,10 +28,10 @@ Served over http(s) (GitHub Pages, VS Code Live Server, `python -m http.server`)
 | `js/products.js` | Products screen |
 | `js/main.js` | Hash router, theme switch, clean address, nav counts |
 | `data/orders.js` | **Generated**: the 3NF tables joined into 31 orders with their 48 items |
-| `sql/01_create_tables.sql` | The 11 tables of the 3NF design with primary and foreign keys (MySQL 8 / MariaDB) |
-| `sql/02_insert_data.sql` | **Generated** INSERT statements for the 11 tables |
+| `sql/01_create_tables.sql` | The 12 tables of the 3NF ERD with primary and foreign keys (MySQL 8 / MariaDB; also importable in Visual Paradigm via Reverse DDL) |
+| `sql/02_insert_data.sql` | **Generated** INSERT statements for the 12 tables |
 | `data/world-map.js` | **Generated** world map (Natural Earth projection, Antarctica removed) with country codes and centres |
-| `tools/build_data.py` | Regenerates `data/orders.js` and `sql/02_insert_data.sql` from the 3NF sheet (`normalization/Normalization - 3NF.csv`, kept locally, not in git) |
+| `tools/build_data.py` | Regenerates `data/orders.js` and `sql/02_insert_data.sql` from the final 3NF sheet (`normalization/Normalization - Result.csv`, kept locally, not in git) |
 | `.vercelignore` | Keeps tools, SQL, notes and raw data out of the Vercel deployment |
 | `tools/map/build_map.mjs` | Regenerates `data/world-map.js` (needs `npm install` in `tools/map`) |
 
@@ -47,10 +47,10 @@ Country names are Spanish in DataCo. Any country is matched through the browser'
 ```
 python tools/build_data.py
 ```
-The script finds the 11 tables in the sheet (where a table appears twice, it takes the 3NF block with fewer columns), and stops on a duplicate key or a foreign key that points to no row. It writes `data/orders.js` and `sql/02_insert_data.sql`.
+The script finds the tables in the sheet (where a table appears twice, it takes the 3NF block with fewer columns). If the sheet has no `Order_Location` block, it builds one from the Order State, Order Country and Order Region columns of Orders. It stops on a duplicate key or a foreign key that points to no row. It writes `data/orders.js` and `sql/02_insert_data.sql`.
 
 ## Database
-In MySQL / MariaDB (e.g. phpMyAdmin or the `mysql` client), run `sql/01_create_tables.sql`, then `sql/02_insert_data.sql`. The first creates the `dataco_3nf` database and drops and recreates the tables, so it can be run again. Scheduled days, late-delivery risk and market are not stored in `orders`: they come from `shipping_mode`, `delivery_status` and `region` through a join.
+In MySQL / MariaDB (e.g. phpMyAdmin or the `mysql` client), run `sql/01_create_tables.sql`, then `sql/02_insert_data.sql`. The first creates the `dataco_3nf` database and drops and recreates the tables, so it can be run again. Scheduled days, late-delivery risk, region and market are not stored in `Orders`: they come from `Shipping_Mode`, `Delivery_Status`, and `Order_Location` → `Region` through joins. `Order_Items` stores Sales, discount, quantity and benefit only; item total (Sales − discount), discount rate and profit ratio are calculated.
 
 ## Exceptions: how decisions are saved in the prototype
 Without a database, decisions live in the browser's `localStorage`, under one key. That key holds both the status changes and the audit log, so a decision is written in a single step: the status change and its audit entry are saved together or not at all.
@@ -68,7 +68,7 @@ The site is static (no build step), so Vercel serves the folder as it is. `.verc
 - **From this folder:** `npx vercel` (first time: log in and answer the setup questions), then `npx vercel --prod` for the public address.
 
 ## Moving to the database
-The screens only read a list of orders, each with an `items` list (`window.DATACO_ORDERS`). Replace `data/orders.js` with an endpoint that returns the same shape from your own queries (join `order_items` → `orders` → `customers` → `zipcode` → `state`, and `products` → `category` → `department`). Replace `DC.decide` in `js/core.js` with a call to your transaction endpoint.
+The screens only read a list of orders, each with an `items` list (`window.DATACO_ORDERS`). Replace `data/orders.js` with an endpoint that returns the same shape from your own queries (join `Order_Items` → `Orders` → `Customers` → `Zipcode` → `State`, `Orders` → `Order_Location` → `Region`, and `Products` → `Category` → `Department`). Replace `DC.decide` in `js/core.js` with a call to your transaction endpoint.
 
 ## 3D map
 The 2D | 3D switch above the overview map opens the same data in 3D:
